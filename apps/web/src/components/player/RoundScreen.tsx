@@ -22,7 +22,7 @@ import {
   type LocationError,
   type Round,
 } from "@golps/core";
-import { IconChevronLeft, IconChevronRight, IconClose, IconFit, IconFlag } from "@/components/ui/Icons";
+import { IconChevronLeft, IconChevronRight, IconClose, IconFlag } from "@/components/ui/Icons";
 import { useLocation } from "@/lib/location/useLocation";
 import { loadRound, saveRound } from "@/lib/player/store";
 import { downloadRound } from "@/lib/player/remote";
@@ -145,7 +145,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
 
   // Paneles que flotan sobre el mapa: vidrio esmerilado (fondo translúcido + desenfoque).
   const glass = "border border-cream/10 bg-augusta-deep/55 backdrop-blur-md";
-  // Fila sobre el bloque inferior para "Ampliar" (derecha) y los créditos ⓘ (izquierda).
+  // Fila sobre el bloque inferior para el chip de GPS y los créditos ⓘ (izquierda).
   const ROW = 56;
 
   return (
@@ -168,16 +168,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-augusta-deep/80 to-transparent" aria-hidden />
 
       {/* Tocar cualquier parte libre del mapa abre el mapa completo */}
-      {/* (oculto para lectores de pantalla: "Ampliar" hace lo mismo) */}
-      <button onClick={() => setOverlay("map")} aria-hidden="true" tabIndex={-1} className="absolute inset-0 z-[1]" />
-      <button
-        onClick={() => setOverlay("map")}
-        aria-label={t("openMap")}
-        style={{ bottom: chrome.bottom + 8 }}
-        className={`absolute right-3 z-10 flex h-10 items-center gap-2 rounded-full px-3.5 text-[13px] font-bold uppercase tracking-[0.08em] ${glass}`}
-      >
-        <IconFit width={16} height={16} strokeWidth={2.4} /> {t("expandMap")}
-      </button>
+      <button onClick={() => setOverlay("map")} aria-label={t("openMap")} className="absolute inset-0 z-[1]" />
 
       {/* ── Arriba: ‹ Hoyo N / PAR · HCP · n/18 › ── */}
       <header ref={headerRef} className="absolute inset-x-0 top-0 z-10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">

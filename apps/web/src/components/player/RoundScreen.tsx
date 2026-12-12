@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  accuracyLevel,
   addPutts,
   addStrokes,
   adjacentHole,
@@ -145,8 +144,8 @@ export function RoundScreen({ roundId }: { roundId: string }) {
 
   // Paneles que flotan sobre el mapa: vidrio esmerilado (fondo translúcido + desenfoque).
   const glass = "border border-cream/10 bg-augusta-deep/55 backdrop-blur-md";
-  // Fila sobre el bloque inferior para el chip de GPS y los créditos ⓘ (izquierda).
-  const ROW = 56;
+  // Fila sobre el bloque inferior para los créditos ⓘ del mapa (izquierda).
+  const ROW = 40;
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-augusta-deep text-cream">
@@ -217,8 +216,6 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           {t("simBadge")} <IconClose width={14} height={14} strokeWidth={2.8} />
         </button>
       ) : null}
-
-      {fix ? <GpsChip accuracyM={fix.accuracyM} className={`absolute left-12 z-10 ${glass}`} style={{ bottom: chrome.bottom + 13 }} /> : null}
 
       {/* ── Derecha: distancias en un panel translúcido ── */}
       <Distances
@@ -417,19 +414,6 @@ function Distances({
     </>,
     "gap-[min(14px,1.8dvh)]",
     true,
-  );
-}
-
-/** Precisión del GPS: punto verde / dorado / rojo según la calidad de la señal. */
-function GpsChip({ accuracyM, className, style }: { accuracyM: number; className: string; style?: React.CSSProperties }) {
-  const t = useTranslations();
-  const level = accuracyLevel(accuracyM);
-  const dot = { good: "bg-[#7EE2A8]", fair: "bg-gold", poor: "bg-[#F87171]" }[level];
-  return (
-    <span style={style} className={`flex h-[30px] items-center gap-1.5 rounded-full px-3 text-[13px] font-bold tabular ${className}`}>
-      <span className={`size-2 rounded-full ${dot}`} aria-hidden />
-      {t("distances.accuracy", { accuracy: Math.round(accuracyM) })}
-    </span>
   );
 }
 

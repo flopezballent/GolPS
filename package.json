@@ -1,0 +1,22 @@
+{
+  "name": "golps",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "turbo run dev --filter=web",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:link": "supabase link",
+    "db:push": "supabase db push",
+    "db:seed": "supabase db push --include-seed",
+    "db:types": "supabase gen types typescript --linked --schema public > apps/web/src/lib/supabase/database.types.ts"
+  },
+  "devDependencies": {
+    "supabase": "2.120.0",
+    "turbo": "2.11.14",
+    "typescript": "5.9.3"
+  }
+}

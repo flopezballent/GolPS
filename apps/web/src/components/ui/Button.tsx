@@ -1,0 +1,42 @@
+import Link from "next/link";
+import type { ComponentProps } from "react";
+
+type Variant = "primary" | "secondary" | "danger" | "ghost";
+type Size = "md" | "lg" | "xl";
+
+const base =
+  "inline-flex items-center justify-center gap-2 rounded-xl font-bold transition-colors select-none disabled:opacity-50 disabled:pointer-events-none";
+const variants: Record<Variant, string> = {
+  primary: "bg-brand text-white hover:bg-brand-dark active:bg-brand-dark",
+  secondary: "bg-white text-ink border-2 border-ink hover:bg-neutral-100",
+  danger: "bg-danger text-white hover:bg-red-800",
+  ghost: "text-ink hover:bg-neutral-100",
+};
+// Áreas táctiles grandes: 48 / 56 / 64 px.
+const sizes: Record<Size, string> = {
+  md: "min-h-12 px-4 text-base",
+  lg: "min-h-14 px-5 text-lg",
+  xl: "min-h-16 px-6 text-xl",
+};
+
+export function buttonClass(variant: Variant = "primary", size: Size = "lg", extra = "") {
+  return `${base} ${variants[variant]} ${sizes[size]} ${extra}`;
+}
+
+export function Button({
+  variant = "primary",
+  size = "lg",
+  className = "",
+  ...props
+}: ComponentProps<"button"> & { variant?: Variant; size?: Size }) {
+  return <button className={buttonClass(variant, size, className)} {...props} />;
+}
+
+export function ButtonLink({
+  variant = "primary",
+  size = "lg",
+  className = "",
+  ...props
+}: ComponentProps<typeof Link> & { variant?: Variant; size?: Size }) {
+  return <Link className={buttonClass(variant, size, className)} {...props} />;
+}

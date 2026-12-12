@@ -1,0 +1,20 @@
+{
+  "name": "@golps/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lógica pura de GolPS (geo, hoyos, rondas). Sin dependencias de UI: reutilizable en web, React Native y relojes.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

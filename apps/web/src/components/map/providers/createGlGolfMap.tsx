@@ -1,0 +1,187 @@
+"use client";
+
+// Implementación común para SDKs "estilo Mapbox GL" (Mapbox GL JS y MapLibre GL JS comparten API).
+// Cada proveedor concreto solo aporta la librería y el estilo base.
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
+import type { FeatureCollection } from "geojson";
+import { boundsOf } from "@golps/core";
+import type { GolfMapProps, MapPadding } from "../types";
+import { circlesGeoJSON, linesGeoJSON, markerAnchor, OVERLAY_LAYERS, styleMarkerEl, toLngLat, type MarkerAnchor } from "./shared";
+
+type LngLatTuple = [number, number];
+
+/** Subconjunto de la API de Mapbox/MapLibre que usamos. */
+interface GlMarker {
+  setLngLat(ll: LngLatTuple): GlMarker;
+  addTo(map: GlMap): GlMarker;
+  remove(): void;
+  getElement(): HTMLElement;
+  setDraggable(draggable: boolean): GlMarker;
+  getLngLat(): { lat: number; lng: number };
+  on(event: "dragstart" | "dragend", fn: () => void): unknown;
+}
+interface GlSource {
+  setData(data: FeatureCollection): unknown;
+}
+interface GlMap {
+  on(event: "load", fn: () => void): unknown;
+  on(event: "click", fn: (e: { lngLat: { lat: number; lng: number } }) => void): unknown;
+  addControl(control: unknown, position?: string): unknown;
+  addSource(id: string, source: { type: "geojson"; data: FeatureCollection }): unknown;
+  addLayer(layer: unknown): unknown;
+  getSource(id: string): unknown;
+  easeTo(opts: { center: LngLatTuple; zoom?: number }): unknown;
+  fitBounds(b: [LngLatTuple, LngLatTuple], opts: { padding: MapPadding; maxZoom: number }): unknown;
+  getCenter(): { lat: number; lng: number };
+  resize(): unknown;
+  remove(): void;
+}
+
+export interface GlAdapter {
+  createMap(opts: {
+    container: HTMLElement;
+    variant: "satellite" | "streets";
+    center: LngLatTuple;
+    zoom: number;
+    bounds?: [LngLatTuple, LngLatTuple];
+    fitPadding: MapPadding;
+  }): GlMap;
+  createMarker(el: HTMLElement, draggable: boolean, anchor: MarkerAnchor): GlMarker;
+  createNavigationControl(): unknown;
+  /** Si devuelve un nodo, se muestra en lugar del mapa (p. ej. falta configuración). */
+  unavailable?(): ReactNode | null;
+}
+
+export function createGlGolfMap(adapter: GlAdapter) {
+  return function GlGolfMap({
+    ref,
+    initialCenter,
+    initialZoom = 16,
+    initialFit,
+    markers = [],
+    lines = [],
+    circles = [],
+    variant = "satellite",
+    fitPadding = 60,
+    showControls = true,
+    onMarkerDragEnd,
+    onMapClick,
+  }: GolfMapProps) {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const mapRef = useRef<GlMap | null>(null);
+    const markerRefs = useRef(new Map<string, { marker: GlMarker; dragging: boolean }>());
+    const callbacks = useRef({ onMarkerDragEnd, onMapClick });
+    const [loaded, setLoaded] = useState(false);
+    const unavailable = adapter.unavailable?.() ?? null;
+
+    useEffect(() => {
+      callbacks.current = { onMarkerDragEnd, onMapClick };
+    });
+
+    // Inicialización (una vez).
+    useEffect(() => {
+      if (!containerRef.current) return;
+      const fit = initialFit && boundsOf(initialFit);
+      const map = adapter.createMap({
+        container: containerRef.current,
+        variant,
+        center: toLngLat(initialCenter),
+        zoom: initialZoom,
+        bounds: fit ? [toLngLat(fit.sw), toLngLat(fit.ne)] : undefined,
+        fitPadding,
+      });
+      if (showControls) map.addControl(adapter.createNavigationControl(), "top-right");
+      map.on("click", (e) => callbacks.current.onMapClick?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
+      map.on("load", () => {
+        map.addSource("golps-lines", { type: "geojson", data: linesGeoJSON() });
+        map.addSource("golps-circles", { type: "geojson", data: circlesGeoJSON() });
+        OVERLAY_LAYERS.forEach((layer) => map.addLayer(layer));
+        setLoaded(true);
+      });
+      mapRef.current = map;
+      // Los SDKs solo escuchan el resize de la ventana; el contenedor puede cambiar por layout.
+      const resizeObserver = new ResizeObserver(() => map.resize());
+      resizeObserver.observe(containerRef.current);
+      const markerMap = markerRefs.current;
+      return () => {
+        resizeObserver.disconnect();
+        markerMap.forEach(({ marker }) => marker.remove());
+        markerMap.clear();
+        map.remove();
+        mapRef.current = null;
+        setLoaded(false);
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- center/zoom/fit/variant son iniciales
+    }, []);
+
+    // Sincronizar marcadores (diff por id).
+    useEffect(() => {
+      const map = mapRef.current;
+      if (!map) return;
+      const seen = new Set<string>();
+      for (const m of markers) {
+        seen.add(m.id);
+        const existing = markerRefs.current.get(m.id);
+        if (existing) {
+          styleMarkerEl(existing.marker.getElement(), m);
+          existing.marker.setDraggable(!!m.draggable);
+          if (!existing.dragging) existing.marker.setLngLat(toLngLat(m.position));
+          continue;
+        }
+        const el = document.createElement("div");
+        styleMarkerEl(el, m);
+        const marker = adapter.createMarker(el, !!m.draggable, markerAnchor(m)).setLngLat(toLngLat(m.position)).addTo(map);
+        const entry = { marker, dragging: false };
+        el.addEventListener("click", (ev) => ev.stopPropagation());
+        marker.on("dragstart", () => (entry.dragging = true));
+        marker.on("dragend", () => {
+          entry.dragging = false;
+          const p = marker.getLngLat();
+          callbacks.current.onMarkerDragEnd?.(m.id, { lat: p.lat, lng: p.lng });
+        });
+        markerRefs.current.set(m.id, entry);
+      }
+      for (const [id, { marker }] of markerRefs.current) {
+        if (!seen.has(id)) {
+          marker.remove();
+          markerRefs.current.delete(id);
+        }
+      }
+    }, [markers]);
+
+    useEffect(() => {
+      if (!loaded) return;
+      (mapRef.current?.getSource("golps-lines") as GlSource | undefined)?.setData(linesGeoJSON(lines));
+    }, [lines, loaded]);
+
+    useEffect(() => {
+      if (!loaded) return;
+      (mapRef.current?.getSource("golps-circles") as GlSource | undefined)?.setData(circlesGeoJSON(circles));
+    }, [circles, loaded]);
+
+    useImperativeHandle(ref, () => ({
+      centerOn(position, zoom) {
+        mapRef.current?.easeTo({ center: toLngLat(position), ...(zoom != null ? { zoom } : {}) });
+      },
+      fitPoints(points, opts) {
+        const b = boundsOf(points);
+        if (!b || !mapRef.current) return;
+        mapRef.current.fitBounds([toLngLat(b.sw), toLngLat(b.ne)], {
+          padding: opts?.padding ?? fitPadding,
+          maxZoom: opts?.maxZoom ?? 18,
+        });
+      },
+      getCenter() {
+        const c = mapRef.current?.getCenter();
+        return c ? { lat: c.lat, lng: c.lng } : null;
+      },
+    }));
+
+    if (unavailable) {
+      return <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-white">{unavailable}</div>;
+    }
+    // Estilo inline a propósito: el CSS del SDK (.maplibregl-map / .mapboxgl-map) fuerza
+    // position: relative y, con clases, el contenedor quedaba con alto 0.
+    return <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />;
+  };
+}

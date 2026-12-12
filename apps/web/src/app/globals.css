@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* Tema de alto contraste para usar al sol: fondo blanco, texto negro, verde intenso. */
+@theme {
+  --color-brand: #00692f;
+  --color-brand-dark: #004d22;
+  --color-brand-light: #dcfce7;
+  --color-ink: #000000;
+  --color-paper: #ffffff;
+  --color-muted: #404040;
+  --color-line: #d4d4d4;
+  --color-warn: #b45309;
+  --color-danger: #b91c1c;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Números de distancia: ancho fijo para que no "salten" al actualizarse. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid #0ea5e9;
+  outline-offset: 2px;
+}

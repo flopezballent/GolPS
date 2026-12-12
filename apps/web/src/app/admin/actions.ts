@@ -1,0 +1,117 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { HOLE_POINT_KINDS } from "@golps/core";
+import * as courses from "@/server/services/courses";
+import { ServiceError } from "@/server/errors";
+
+export type ActionResult = { ok: true } | { ok: false, error: string };
+
+const latLng = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
+
+const courseSchema = z.object({
+  name: z.string().trim().min(2, "El nombre es muy corto").max(120),
+  holesCount: z.coerce.number().pipe(z.union([z.literal(9), z.literal(18)])),
+  city: z.string().trim().max(120).optional().transform((v) => v || null),
+  address: z.string().trim().max(200).optional().transform((v) => v || null),
+  location: z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      if (!v) return null;
+      const parsed = latLng.safeParse(JSON.parse(v));
+      if (!parsed.success) {
+        ctx.addIssue({ code: "custom", message: "Ubicación inválida" });
+        return z.NEVER;
+      }
+      return parsed.data;
+    }),
+});
+
+function parseCourseForm(formData: FormData) {
+  return courseSchema.safeParse({
+    name: formData.get("name"),
+    holesCount: formData.get("holesCount"),
+    city: formData.get("city") ?? undefined,
+    address: formData.get("address") ?? undefined,
+    location: formData.get("location") ?? undefined,
+  });
+}
+
+function fail(e: unknown): ActionResult {
+  if (e instanceof ServiceError) return { ok: false, error: e.message };
+  console.error(e);
+  return { ok: false, error: "Ocurrió un error inesperado" };
+}
+
+export async function createCourseAction(clubId: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const parsed = parseCourseForm(formData);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
+  let id: string;
+  try {
+    id = await courses.createCourse(clubId, parsed.data);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/admin");
+  redirect(`/admin/courses/${id}`);
+}
+
+export async function updateCourseAction(courseId: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const parsed = parseCourseForm(formData);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
+  try {
+    await courses.updateCourse(courseId, parsed.data);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/admin");
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}
+
+export async function deleteCourseAction(courseId: string): Promise<ActionResult> {
+  try {
+    await courses.deleteCourse(courseId);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/admin");
+  redirect("/admin");
+}
+
+const pointUpdate = latLng
+  .extend({ source: z.enum(["map", "gps"]).optional(), accuracy_m: z.number().positive().max(1000).optional() })
+  .nullable();
+
+const holeSchema = z.object({
+  par: z.number().int().min(3).max(6),
+  handicap: z.number().int().min(1).max(18).nullable(),
+  points: z.partialRecord(z.enum(HOLE_POINT_KINDS), pointUpdate),
+});
+
+export async function saveHoleAction(courseId: string, holeId: string, input: unknown): Promise<ActionResult> {
+  const parsed = holeSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
+  try {
+    await courses.saveHole(holeId, parsed.data);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath(`/admin/courses/${courseId}`, "layout");
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function setCourseActiveAction(courseId: string, active: boolean): Promise<ActionResult> {
+  try {
+    await courses.setCourseActive(courseId, active);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/admin");
+  revalidatePath(`/admin/courses/${courseId}`);
+  return { ok: true };
+}

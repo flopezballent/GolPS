@@ -50,3 +50,52 @@ export const IconChevronRight = (p: SVGProps<SVGSVGElement>) => (
     <path d="M9 5l7 7-7 7" />
   </svg>
 );
+export const IconSearch = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="M20 20l-3.5-3.5" />
+  </svg>
+);
+export const IconFlag = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M6 21V3l11 4.5L6 12" />
+  </svg>
+);
+export const IconPin = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M12 21s-6-5.6-6-11a6 6 0 1 1 12 0c0 5.4-6 11-6 11z" />
+    <circle cx="12" cy="10" r="2.2" />
+  </svg>
+);
+export const IconClose = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </svg>
+);
+export const IconCheck = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+export const IconAlert = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M12 3l9.5 17h-19z" />
+    <path d="M12 10v4M12 17.5v.01" />
+  </svg>
+);
+export const IconCloudCheck = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z" />
+    <path d="M9.5 13.5l2 2 3.5-3.5" />
+  </svg>
+);
+
+/** Logo de GolPS: bandera dorada y pelota crema (para fondos verdes). */
+export const GolpsLogo = ({ size = 60 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 60 60" role="img" aria-label="GolPS">
+    <line x1="30" y1="6" x2="30" y2="30" stroke="#F6F1E1" strokeWidth="3" strokeLinecap="round" />
+    <path d="M31 7 L47 13 L31 19 Z" fill="#FFCD00" />
+    <circle cx="30" cy="38" r="15" fill="#F6F1E1" />
+    <circle cx="30" cy="38" r="3.5" fill="#006747" />
+  </svg>
+);

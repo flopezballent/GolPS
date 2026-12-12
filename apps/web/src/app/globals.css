@@ -1,17 +1,35 @@
 @import "tailwindcss";
 
-/* Tema de alto contraste para usar al sol: fondo blanco, texto negro, verde intenso. */
+/*
+ * Sistema visual de GolPS: verde (Pantone 342 C aprox.), crema y dorado.
+ * Pantallas del jugador: fondo `augusta`, texto `cream`. El panel del club usa `paper`/`ink`.
+ */
 @theme {
-  --color-brand: #00692f;
-  --color-brand-dark: #004d22;
-  --color-brand-light: #dcfce7;
-  --color-ink: #000000;
+  --color-augusta: #006747;
+  --color-augusta-dark: #00513a;
+  --color-augusta-deep: #003d2b;
+  --color-cream: #f6f1e1;
+  --color-gold: #ffcd00;
+  --color-ink: #0b2a1e;
+  --color-muted: #3e5a4e;
+
+  /* Panel del club (fondo claro) */
+  --color-brand: #006747;
+  --color-brand-dark: #00513a;
+  --color-brand-light: #dff0e8;
   --color-paper: #ffffff;
-  --color-muted: #404040;
   --color-line: #d4d4d4;
   --color-warn: #b45309;
   --color-danger: #b91c1c;
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --text-yardage-xl: 92px;
+  --text-yardage: 48px;
+  --text-counter: 40px;
+  --radius-btn: 16px;
+  --radius-card: 20px;
 }
 
 html {
@@ -19,8 +37,8 @@ html {
 }
 
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--color-augusta);
+  color: var(--color-cream);
   font-family: var(--font-sans);
 }
 
@@ -30,6 +48,6 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid #0ea5e9;
+  outline: 3px solid var(--color-gold);
   outline-offset: 2px;
 }

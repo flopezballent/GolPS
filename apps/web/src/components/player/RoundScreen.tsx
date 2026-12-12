@@ -22,7 +22,7 @@ import {
   type LocationError,
   type Round,
 } from "@golps/core";
-import { IconChevronLeft, IconChevronRight, IconFit } from "@/components/ui/Icons";
+import { IconChevronLeft, IconChevronRight, IconClose, IconFit, IconFlag } from "@/components/ui/Icons";
 import { useLocation } from "@/lib/location/useLocation";
 import { loadRound, saveRound } from "@/lib/player/store";
 import { downloadRound } from "@/lib/player/remote";
@@ -76,12 +76,12 @@ export function RoundScreen({ roundId }: { roundId: string }) {
     }
   }
 
-  if (round === undefined) return <div className="fixed inset-0 bg-black" aria-busy />;
+  if (round === undefined) return <div className="fixed inset-0 bg-augusta" aria-busy />;
   if (round === null) {
     return (
-      <main className="mx-auto flex max-w-md flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-xl font-bold">{t("notFound")}</p>
-        <Link href="/play" className="min-h-14 rounded-xl bg-brand px-6 py-4 text-lg font-bold text-white">
+      <main className="mx-auto flex max-w-md flex-1 flex-col items-center justify-center gap-5 p-6 text-center">
+        <p className="font-display text-2xl font-bold">{t("notFound")}</p>
+        <Link href="/play" className="flex h-14 items-center rounded-[16px] bg-gold px-6 text-lg font-bold text-ink">
           {t("newRound")}
         </Link>
       </main>
@@ -119,70 +119,66 @@ export function RoundScreen({ roundId }: { roundId: string }) {
   const tot = totals(round);
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-black text-white">
-      {/* ── Encabezado compacto: ‹ Hoyo N · Par · Hcp › ── */}
-      <header className="flex items-center gap-1 px-2 pb-1 pt-[max(0.5rem,env(safe-area-inset-top))]">
+    <div className="fixed inset-0 flex flex-col bg-augusta text-cream">
+      {/* ── Encabezado: ‹ Hoyo N / PAR · HCP · n/18 › ── */}
+      <header className="flex items-center justify-between gap-2 px-3 pb-3 pt-[max(0.875rem,env(safe-area-inset-top))]">
         <NavButton label={`${t("hole")} ${prev ?? ""}`} disabled={prev == null} onClick={() => prev != null && go(prev)}>
-          <IconChevronLeft width={26} height={26} />
+          <IconChevronLeft width={22} height={22} strokeWidth={2.4} />
         </NavButton>
-        <div className="flex min-w-0 flex-1 items-baseline justify-center gap-2">
-          {round.tee ? (
-            <span className="self-center" title={t("teeLabel", { tee: t(`tees.${round.tee}`) })}>
-              <TeeDot tee={round.tee} />
-            </span>
-          ) : null}
-          <h1 className="shrink-0 text-2xl font-black leading-none tracking-tight">
+        <div className="flex min-w-0 flex-col items-center gap-0.5">
+          <h1 className="font-display text-[30px] font-bold leading-none">
             {t("hole")} {holeNumber}
           </h1>
-          <p className="truncate text-sm font-bold text-neutral-400">
-            {t("par")} {hole?.par ?? "—"}
-            {hole?.handicap ? ` · Hcp ${hole.handicap}` : ""}
-            <span className="font-medium text-neutral-600"> · {index}/{round.holeOrder.length}</span>
+          <p className="flex items-center gap-1.5 truncate text-[13px] font-semibold uppercase tracking-[0.06em] text-cream/80">
+            {round.tee ? (
+              <span title={t("teeLabel", { tee: t(`tees.${round.tee}`) })}>
+                <TeeDot tee={round.tee} size={10} />
+              </span>
+            ) : null}
+            <span>
+              {t("par")} {hole?.par ?? "—"}
+              {hole?.handicap ? ` · Hcp ${hole.handicap}` : ""} ·{" "}
+              <span className="text-gold">
+                {index}/{round.holeOrder.length}
+              </span>
+            </span>
           </p>
         </div>
         {next != null ? (
           <NavButton label={`${t("hole")} ${next}`} onClick={() => go(next)}>
-            <IconChevronRight width={26} height={26} />
+            <IconChevronRight width={22} height={22} strokeWidth={2.4} />
           </NavButton>
         ) : (
           <NavButton label={t("card")} onClick={() => setOverlay("card")}>
-            <span className="text-xl" aria-hidden>
-              🏁
-            </span>
+            <IconFlag width={22} height={22} strokeWidth={2.2} />
           </NavButton>
         )}
       </header>
 
-      {/* ── Mapa fijo (izquierda) + distancias (derecha), fundidos ── */}
-      <section className="relative min-h-0 flex-1 overflow-hidden">
-        <HoleMiniMap tee={tee} green={green} fix={fix} distances={gd} className="absolute inset-y-0 left-0 w-[64%]" />
-        {/* El minimapa es fijo: tocarlo abre el mapa a pantalla completa. */}
-        <button
-          onClick={() => setOverlay("map")}
-          aria-label={t("openMap")}
-          className="absolute inset-y-0 left-0 z-[5] w-[58%] active:bg-white/5"
-        >
-          <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white/90">
-            <IconFit width={13} height={13} /> {t("expandMap")}
-          </span>
-        </button>
+      {/* ── Mapa fijo con las distancias encima (degradé hacia augusta-deep) ── */}
+      <section className="relative mx-3 min-h-0 flex-1 overflow-hidden rounded-[22px] bg-augusta-deep">
+        <HoleMiniMap tee={tee} green={green} fix={fix} distances={gd} className="absolute inset-0" fadeRight={0.48} />
         <div
-          className="pointer-events-none absolute inset-y-0 left-[30%] w-[36%] bg-gradient-to-r from-transparent via-black/70 via-60% to-black to-90%"
+          className="pointer-events-none absolute inset-y-0 right-0 w-[52%] bg-[linear-gradient(90deg,rgba(0,61,43,0)_0%,rgba(0,61,43,0.88)_38%,#003D2B_100%)]"
           aria-hidden
         />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-black to-transparent" aria-hidden />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-gradient-to-t from-black to-transparent" aria-hidden />
+        {/* El minimapa es fijo: tocarlo abre el mapa a pantalla completa. */}
+        <button onClick={() => setOverlay("map")} aria-label={t("openMap")} className="absolute inset-y-0 left-0 z-[5] w-[50%] active:bg-white/5">
+          <span className="absolute bottom-3 left-3 flex h-10 items-center gap-2 rounded-full bg-black/55 px-3.5 text-[13px] font-bold uppercase tracking-[0.08em] text-cream">
+            <IconFit width={16} height={16} strokeWidth={2.4} /> {t("expandMap")}
+          </span>
+        </button>
         {sim ? (
           <button
             onClick={() => setSim(null)}
             aria-label={`${t("simBadge")} · ${t("simExit")}`}
-            className="absolute right-2 top-2 z-10 flex min-h-10 items-center gap-1 rounded-full bg-amber-400 px-3 text-[11px] font-black uppercase tracking-wide text-black shadow-lg"
+            className="absolute right-3 top-3 z-10 flex min-h-10 items-center gap-1.5 rounded-full bg-gold px-3 text-xs font-extrabold uppercase tracking-[0.08em] text-ink"
           >
-            {t("simBadge")} <span aria-hidden>✕</span>
+            {t("simBadge")} <IconClose width={14} height={14} strokeWidth={2.8} />
           </button>
         ) : null}
         <Distances
-          className={`absolute inset-y-0 right-0 w-[50%] ${sim ? "pt-12" : ""}`}
+          className={`absolute inset-y-0 right-0 w-[52%] ${sim ? "pt-14" : ""}`}
           holeNumber={holeNumber}
           onSimulate={tee || greenCenter ? () => setSim(tee ?? greenCenter) : undefined}
           unit={unit}
@@ -195,7 +191,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       </section>
 
       {/* ── Golpes y putts, lado a lado ── */}
-      <section className="grid grid-cols-2 gap-2 px-2 pt-2">
+      <section className="grid grid-cols-2 gap-2.5 px-3 pb-2.5 pt-3">
         <Counter
           label={t("strokes")}
           hint={t("strokesHint")}
@@ -216,15 +212,17 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       </section>
 
       {/* ── Tarjeta ── */}
-      <nav className="px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+      <nav className="px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
         <button
           onClick={() => setOverlay("card")}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white text-base font-black text-ink active:bg-neutral-200"
+          className="flex h-14 w-full items-center justify-center gap-2.5 rounded-[16px] bg-gold text-ink active:brightness-90"
         >
-          {t("card")}
-          <span className="text-sm font-bold text-neutral-500 tabular">
-            {tot.holesPlayed > 0 ? `${tot.strokes} (${formatVsPar(tot.vsPar)})` : ""}
-          </span>
+          <span className="font-display text-xl font-bold">{t("card")}</span>
+          {tot.holesPlayed > 0 ? (
+            <span className="text-sm font-bold text-ink/70 tabular">
+              {tot.strokes} ({formatVsPar(tot.vsPar)})
+            </span>
+          ) : null}
         </button>
       </nav>
 
@@ -261,7 +259,7 @@ function NavButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white active:bg-neutral-700 disabled:opacity-25"
+      className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-black/20 text-cream active:bg-black/30 disabled:opacity-45"
     >
       {children}
     </button>
@@ -272,6 +270,8 @@ const fmt = (m: number | null, unit: DistanceUnit) => (m == null ? "—" : Strin
 
 /** Más allá de esto (en la unidad elegida) el jugador no está jugando este hoyo. */
 const FAR_THRESHOLD = 999;
+
+const label = "text-xs font-bold uppercase tracking-[0.22em]";
 
 function Distances({
   className,
@@ -298,26 +298,28 @@ function Distances({
   const t = useTranslations();
   const unitLabel = unit === "yd" ? t("common.yards") : t("common.meters");
   const level = fix ? accuracyLevel(fix.accuracyM) : null;
-  const levelClass = { good: "bg-brand text-white", fair: "bg-amber-400 text-black", poor: "bg-danger text-white" };
-  const col = `${className} flex flex-col justify-center pr-3 pl-1`;
+  const dot = { good: "bg-[#7EE2A8]", fair: "bg-gold", poor: "bg-[#F87171]" };
+  // pb: deja libre el ícono ⓘ de los créditos del mapa (abajo a la derecha).
+  const col = `${className} flex flex-col items-end justify-center pb-10 pl-1 pr-4 text-right`;
 
   // Sin GPS: mensaje claro en lugar de números.
   if (!fix) {
     const denied = geoError?.code === "permission_denied";
     return (
-      <div className={`${col} items-end gap-2 text-right`}>
-        {!geoError ? <span className="size-8 animate-spin rounded-full border-4 border-neutral-600 border-t-white" aria-hidden /> : null}
-        <p className="text-lg font-bold leading-snug">
+      <div className={`${col} gap-2`}>
+        {!geoError ? <span className="size-8 animate-spin rounded-full border-4 border-cream/25 border-t-cream" aria-hidden /> : null}
+        <p className="font-display text-lg font-bold leading-snug">
           {denied ? t("player.gpsDenied") : geoError ? t("player.gpsUnavailable") : t("player.waitingGps")}
         </p>
-        {denied ? <p className="text-xs text-neutral-400">{t("player.gpsDeniedHelp")}</p> : null}
+        {denied ? <p className="text-xs text-cream/75">{t("player.gpsDeniedHelp")}</p> : null}
         {geoError && onSimulate ? <SimulateButton onClick={onSimulate} /> : null}
       </div>
     );
   }
 
-  const gpsPill = (
-    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${level ? levelClass[level] : ""}`}>
+  const gpsChip = (
+    <span className="flex h-[30px] items-center gap-1.5 rounded-full border border-cream/50 px-3 text-[13px] font-bold tabular">
+      <span className={`size-2 rounded-full ${level ? dot[level] : ""}`} aria-hidden />
       {t("distances.accuracy", { accuracy: Math.round(fix.accuracyM) })}
     </span>
   );
@@ -327,42 +329,50 @@ function Distances({
   if (ref != null && metersTo(ref, unit) > FAR_THRESHOLD) {
     const km = (ref / 1000).toLocaleString("es-AR", { maximumFractionDigits: ref < 10_000 ? 1 : 0 });
     return (
-      <div className={`${col} items-end gap-2 text-right`} aria-live="polite">
-        <p className="text-sm font-bold uppercase leading-tight tracking-wide text-neutral-400">{t("player.farTitle", { hole: holeNumber })}</p>
-        <p className="text-4xl font-black tabular">{t("player.km", { distance: km })}</p>
-        <p className="text-xs text-neutral-400">{t("player.farHelp")}</p>
-        {gpsPill}
+      <div className={`${col} gap-2`} aria-live="polite">
+        <p className={`${label} leading-tight text-cream/85`}>{t("player.farTitle", { hole: holeNumber })}</p>
+        <p className="text-[40px] font-extrabold leading-none tracking-tight tabular">{t("player.km", { distance: km })}</p>
+        <p className="font-display text-sm italic text-cream/75">{t("player.farHelp")}</p>
+        {gpsChip}
         {onSimulate ? <SimulateButton onClick={onSimulate} /> : null}
       </div>
     );
   }
 
-  // Tamaño según la cantidad de dígitos: nunca se corta (p. ej. 1000+ en metros/yardas).
+  // Tamaño según dígitos y pantalla: nunca se corta (92/48 px en un teléfono común).
   const size = (v: string, big: boolean) =>
-    big ? (v.length <= 3 ? "text-[min(15vw,8.5dvh)]" : "text-[min(11vw,6.5dvh)]") : v.length <= 3 ? "text-[min(9.5vw,5.5dvh)]" : "text-[min(7.5vw,4.5dvh)]";
+    big
+      ? v.length <= 3
+        ? "text-[min(var(--text-yardage-xl),23vw,11dvh)]"
+        : "text-[min(64px,16vw,8dvh)]"
+      : v.length <= 3
+        ? "text-[min(var(--text-yardage),12vw,6dvh)]"
+        : "text-[min(36px,9vw,4.5dvh)]";
 
-  const row = (label: string, value: string, big = false) => (
+  const row = (name: string, value: string, big = false) => (
     <div className="flex flex-col items-end">
-      <span className={`text-[11px] font-bold uppercase tracking-wider ${big ? "text-amber-200" : "text-neutral-400"}`}>{label}</span>
-      <span className="flex items-baseline">
-        <span className={`font-black leading-none tabular ${size(value, big)} ${big ? "text-amber-300" : ""}`}>{value}</span>
-        <span className={`ml-1 text-xs font-bold ${big ? "text-amber-200/80" : "text-neutral-500"}`}>{unitLabel}</span>
+      <span className={big ? `${label} text-[13px] font-extrabold text-gold` : `${label} text-cream/85`}>{name}</span>
+      <span className="flex items-baseline gap-1">
+        <span className={`font-extrabold tabular ${size(value, big)} ${big ? "leading-[0.95] tracking-[-0.03em] text-gold" : "leading-none tracking-[-0.02em]"}`}>
+          {value}
+        </span>
+        <span className={big ? "text-base font-bold text-gold" : "text-sm font-semibold text-cream/75"}>{unitLabel}</span>
       </span>
     </div>
   );
 
   return (
-    <div className={`${col} items-end gap-[min(2dvh,0.75rem)]`} aria-live="polite">
+    <div className={`${col} gap-[min(18px,2.2dvh)]`} aria-live="polite">
       {row(t("distances.back"), fmt(back, unit))}
       {row(t("distances.center"), fmt(center, unit), true)}
       {row(t("distances.front"), fmt(front, unit))}
-      <div className="mt-1">{gpsPill}</div>
+      <div className="mt-1.5">{gpsChip}</div>
     </div>
   );
 }
 
 function Counter({
-  label,
+  label: name,
   hint,
   value,
   onMinus,
@@ -378,21 +388,26 @@ function Counter({
   minusLabel: string;
   plusLabel: string;
 }) {
-  const btn = "flex size-12 shrink-0 items-center justify-center rounded-xl text-2xl font-black transition-transform active:scale-95";
+  const btn = "flex size-12 shrink-0 items-center justify-center rounded-[14px] text-2xl transition-transform active:scale-95";
   return (
-    <div className="flex flex-col gap-1 rounded-2xl bg-neutral-900 p-2">
+    <div className="flex flex-col gap-1.5 rounded-[18px] bg-black/20 p-2.5">
       <div className="flex items-baseline justify-between gap-1 px-1">
-        <span className="text-xs font-bold uppercase tracking-wider text-neutral-300">{label}</span>
-        {hint ? <span className="truncate text-[10px] font-medium text-neutral-500">{hint}</span> : null}
+        <span className="text-xs font-bold uppercase tracking-[0.18em]">{name}</span>
+        {hint ? <span className="truncate text-[11px] text-cream/70">{hint}</span> : null}
       </div>
-      <div className="flex items-center justify-between gap-1">
-        <button onClick={onMinus} disabled={value === 0} aria-label={minusLabel} className={`${btn} bg-neutral-700 text-white disabled:opacity-30`}>
+      <div className="flex items-center justify-between">
+        <button
+          onClick={onMinus}
+          disabled={value === 0}
+          aria-label={minusLabel}
+          className={`${btn} border border-cream/35 font-semibold text-cream disabled:opacity-35`}
+        >
           −
         </button>
-        <span className={`min-w-8 text-center text-4xl font-black tabular ${value === 0 ? "text-neutral-600" : ""}`} aria-live="polite">
+        <span className={`text-counter font-extrabold tracking-tight tabular ${value === 0 ? "text-cream/40" : ""}`} aria-live="polite">
           {value}
         </span>
-        <button onClick={onPlus} aria-label={plusLabel} className={`${btn} bg-white text-ink`}>
+        <button onClick={onPlus} aria-label={plusLabel} className={`${btn} bg-cream text-[26px] font-bold text-augusta`}>
           +
         </button>
       </div>
@@ -403,7 +418,10 @@ function Counter({
 function SimulateButton({ onClick }: { onClick: () => void }) {
   const t = useTranslations("player");
   return (
-    <button onClick={onClick} className="mt-2 min-h-12 w-full rounded-xl border-2 border-amber-400 px-2 text-sm font-black leading-tight text-amber-300 active:bg-neutral-900">
+    <button
+      onClick={onClick}
+      className="mt-2 min-h-12 w-full rounded-[16px] border-[1.5px] border-gold px-2 text-sm font-bold leading-tight text-gold active:bg-black/10"
+    >
       {t("simulate")}
     </button>
   );

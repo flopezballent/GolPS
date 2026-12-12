@@ -25,15 +25,12 @@ export function ResumeRound() {
 
   if (!round) return null;
   return (
-    <Link
-      href={`/round/${round.id}`}
-      className="flex min-h-20 items-center justify-between gap-3 rounded-xl border-2 border-brand bg-brand-light px-4 py-3"
-    >
-      <span className="flex flex-col">
-        <span className="text-sm font-bold uppercase text-brand-dark">{t("resumeTitle")}</span>
-        <span className="text-lg font-bold">{t("resumeBody", { course: round.course.name, hole: round.currentHole })}</span>
+    <Link href={`/round/${round.id}`} className="flex min-h-[72px] items-center justify-between gap-3 rounded-[20px] bg-cream px-4 py-3 text-ink">
+      <span className="flex min-w-0 flex-col">
+        <span className="text-xs font-bold uppercase tracking-[0.2em] text-augusta">{t("resumeTitle")}</span>
+        <span className="truncate font-display text-lg font-bold">{t("resumeBody", { course: round.course.name, hole: round.currentHole })}</span>
       </span>
-      <span className="text-lg font-black text-brand-dark">{t("resume")} →</span>
+      <span className="shrink-0 text-base font-bold text-augusta">{t("resume")} →</span>
     </Link>
   );
 }

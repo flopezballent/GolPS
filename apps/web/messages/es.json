@@ -23,7 +23,10 @@
     "resumeBody": "{course} · Hoyo {hole}",
     "resume": "Seguir",
     "myRounds": "Mis rondas",
-    "signInToSave": "Ingresar para guardar tus rondas"
+    "signInToSave": "Ingresar para guardar tus rondas",
+    "kicker": "Golf · GPS",
+    "claim": "Distancias al green desde tu posición.",
+    "free": "Gratis para jugadores."
   },
   "auth": {
     "title": "Ingresar",
@@ -224,7 +227,17 @@
     "teeLabel": "Tees {tee}",
     "begin": "Comenzar",
     "signOutConfirm": "¿Cerrar sesión? Tus rondas quedan guardadas en tu cuenta.",
-    "signOutLink": "Cerrar sesión"
+    "signOutLink": "Cerrar sesión",
+    "nearYou": "Cerca tuyo",
+    "courses": "Canchas",
+    "holesTitle": "Hoyos",
+    "holesRange": "Hoyos",
+    "backToHoleN": "Volver al hoyo {hole}",
+    "legendBirdie": "Birdie",
+    "legendPar": "Par",
+    "legendBogey": "Bogey",
+    "legendDouble": "Doble+",
+    "history": "Historial"
   },
   "parts": {
     "tee": "Tee",

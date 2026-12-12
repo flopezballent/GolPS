@@ -6,7 +6,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const user = await requireUser("/admin");
   const [superadmin, t] = await Promise.all([isSuperadmin(), getTranslations()]);
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <header className="sticky top-0 z-20 flex items-center gap-3 border-b-2 border-ink bg-white px-4 py-2">
         <Link href="/admin" className="flex items-center gap-2 text-xl font-black">
           {/* eslint-disable-next-line @next/next/no-img-element */}

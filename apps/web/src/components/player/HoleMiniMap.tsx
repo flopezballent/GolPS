@@ -43,7 +43,8 @@ export function HoleMiniMap({
     return () => ro.disconnect();
   }, []);
   const padding = useMemo(
-    () => ({ top: 28, bottom: 48, left: 18, right: Math.round((size?.w ?? 240) * fadeRight) }),
+    // Abajo deja lugar a la etiqueta "Ampliar" (el jugador siempre queda abajo del encuadre).
+    () => ({ top: 28, bottom: 76, left: 18, right: Math.round((size?.w ?? 240) * fadeRight) }),
     [size?.w, fadeRight],
   );
   const player = useMemo(() => (fix ? { lat: fix.lat, lng: fix.lng } : null), [fix]);

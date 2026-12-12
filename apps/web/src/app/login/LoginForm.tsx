@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
-import { Alert, Field, Input } from "@/components/ui/Field";
 import { createClient } from "@/lib/supabase/client";
 
 export function LoginForm({ next, initialError }: { next: string; initialError: string | null }) {
@@ -55,14 +54,23 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
     }
   }
 
+  const field = "h-14 w-full rounded-[16px] border border-cream/25 bg-black/20 px-4 text-lg text-cream outline-none placeholder:text-cream/55 focus:border-gold";
+  const labelCls = "text-xs font-bold uppercase tracking-[0.2em] text-cream/85";
+  const note = (text: string, tone: "ok" | "error") => (
+    <p role={tone === "error" ? "alert" : "status"} className={`rounded-[16px] px-4 py-3 text-sm font-medium ${tone === "error" ? "bg-[#F87171]/15 text-[#FECACA]" : "bg-black/20 text-cream"}`}>
+      {text}
+    </p>
+  );
+
   if (status === "sent" || status === "verifying") {
     return (
       <div className="flex flex-col gap-4">
-        <Alert tone="success">{t("checkEmailCode", { email })}</Alert>
-        {error ? <Alert>{error}</Alert> : null}
+        {note(t("checkEmailCode", { email }), "ok")}
+        {error ? note(error, "error") : null}
         <form onSubmit={verifyCode} className="flex flex-col gap-4">
-          <Field label={t("code")}>
-            <Input
+          <label className="flex flex-col gap-2">
+            <span className={labelCls}>{t("code")}</span>
+            <input
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]*"
@@ -70,14 +78,14 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
               required
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-              className="text-center text-2xl tracking-[0.4em] tabular"
+              className={`${field} text-center text-[28px] font-extrabold tracking-[0.4em] tabular`}
             />
-          </Field>
-          <Button type="submit" size="xl" disabled={status === "verifying" || code.length < 6}>
+          </label>
+          <Button type="submit" variant="gold" className="h-[60px] text-lg" disabled={status === "verifying" || code.length < 6}>
             {status === "verifying" ? t("verifying") : t("verify")}
           </Button>
         </form>
-        <button type="button" onClick={() => setStatus("idle")} className="min-h-12 text-sm font-bold underline">
+        <button type="button" onClick={() => setStatus("idle")} className="min-h-12 text-sm text-cream/80 underline underline-offset-4">
           {t("changeEmail")}
         </button>
       </div>
@@ -86,10 +94,11 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
 
   return (
     <div className="flex flex-col gap-5">
-      {error ? <Alert>{error}</Alert> : null}
+      {error ? note(error, "error") : null}
       <form onSubmit={sendLink} className="flex flex-col gap-4">
-        <Field label={t("email")}>
-          <Input
+        <label className="flex flex-col gap-2">
+          <span className={labelCls}>{t("email")}</span>
+          <input
             type="email"
             required
             autoComplete="email"
@@ -97,18 +106,19 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
             placeholder={t("emailPlaceholder")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            className={field}
           />
-        </Field>
-        <Button type="submit" size="xl" disabled={status === "sending"}>
+        </label>
+        <Button type="submit" variant="gold" className="h-[60px] text-lg" disabled={status === "sending"}>
           {status === "sending" ? t("sending") : t("sendLink")}
         </Button>
       </form>
-      <div className="flex items-center gap-3 text-muted">
-        <hr className="flex-1 border-line" />
+      <div className="flex items-center gap-3 text-sm text-cream/70">
+        <hr className="flex-1 border-cream/25" />
         {t("or")}
-        <hr className="flex-1 border-line" />
+        <hr className="flex-1 border-cream/25" />
       </div>
-      <Button type="button" variant="secondary" size="xl" onClick={google}>
+      <Button type="button" variant="outline" className="h-14 text-[17px]" onClick={google}>
         {t("google")}
       </Button>
     </div>

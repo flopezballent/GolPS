@@ -35,9 +35,9 @@ export function CourseRounds({ courseId }: { courseId: string }) {
   if (!items || items.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
-      <div>
-        <h2 className="text-lg font-bold">{t("yourRounds")}</h2>
-        <p className="text-xs text-muted">{session ? t("yourRoundsCloud") : t("yourRoundsHint")}</p>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-gold">{t("yourRounds")}</h2>
+        <p className="font-display text-sm italic text-cream/75">{session ? t("yourRoundsCloud") : t("yourRoundsHint")}</p>
       </div>
       <HistoryList items={items} signedIn={!!session} />
     </section>

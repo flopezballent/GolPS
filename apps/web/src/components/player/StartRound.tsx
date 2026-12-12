@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import type { CourseDetailDto } from "@golps/contracts";
 import { createRound, isHoleComplete, type TeeColor } from "@golps/core";
 import { Button } from "@/components/ui/Button";
-import { IconChevronLeft } from "@/components/ui/Icons";
+import { IconAlert, IconChevronLeft } from "@/components/ui/Icons";
 import { fetchCourse } from "@/lib/player/api";
 import { newId } from "@/lib/player/id";
 import { requestPersistentStorage, saveRound, setCurrentRoundId } from "@/lib/player/store";
@@ -51,28 +51,35 @@ export function StartRound({ courseId }: { courseId: string }) {
   const incomplete = course ? course.holes.some((h) => !isHoleComplete(h)) : false;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
-      <header className="flex items-center gap-2">
-        <Link href="/play" aria-label={t("back")} className="flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-ink">
-          <IconChevronLeft width={28} height={28} />
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))]">
+      <header className="flex items-center gap-3.5">
+        <Link href="/play" aria-label={t("back")} className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-black/20">
+          <IconChevronLeft width={20} height={20} strokeWidth={2.4} />
         </Link>
         {course ? (
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-black leading-tight">{course.name}</h1>
-            <p className="truncate text-muted">{[course.clubName !== course.name ? course.clubName : null, course.city].filter(Boolean).join(" · ")}</p>
+            <h1 className="truncate font-display text-[30px] font-bold leading-tight">{course.name}</h1>
+            <p className="truncate text-sm text-cream/80">
+              {[course.clubName !== course.name ? course.clubName : null, course.city].filter(Boolean).join(" · ")}
+            </p>
           </div>
         ) : (
-          <div className="h-10 flex-1 animate-pulse rounded-lg bg-neutral-200" />
+          <div className="h-10 flex-1 animate-pulse rounded-[14px] bg-black/20" />
         )}
       </header>
 
-      {error ? <p className="rounded-xl border-2 border-danger bg-red-50 p-4 font-medium text-danger">{error}</p> : null}
+      {error ? <p className="rounded-[20px] border border-cream/25 bg-black/20 p-4 font-medium">{error}</p> : null}
 
       {course ? (
         <>
-          {incomplete ? <p className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-warn">⚠ {t("incompleteWarning")}</p> : null}
+          {incomplete ? (
+            <p className="flex items-start gap-2 rounded-[16px] bg-black/20 p-3 text-sm text-cream/90">
+              <IconAlert width={18} height={18} strokeWidth={2} className="mt-0.5 shrink-0 text-gold" />
+              {t("incompleteWarning")}
+            </p>
+          ) : null}
 
-          <Button size="xl" className="min-h-20 text-2xl" onClick={() => setSheetOpen(true)} disabled={starting}>
+          <Button variant="gold" className="h-[60px] font-display text-[22px]" onClick={() => setSheetOpen(true)} disabled={starting}>
             {t("start")}
           </Button>
 

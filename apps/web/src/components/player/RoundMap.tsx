@@ -85,17 +85,17 @@ export function RoundMap({
   const unitLabel = unit === "yd" ? t("common.yards") : t("common.meters");
 
   return (
-    <div className="fixed inset-0 z-40 bg-black text-white">
+    <div className="fixed inset-0 z-40 bg-augusta-deep text-cream">
       <GolfMap
         className="absolute inset-0"
         showControls={false}
         compactAttribution
-        bottomInset={64}
+        bottomInset={72}
         initialCenter={center}
         initialZoom={17}
         initialFit={fitPoints.length >= 2 ? fitPoints : undefined}
         initialBearing={bearing}
-        fitPadding={{ top: 110, bottom: onMovePlayer ? 120 : 80, left: 40, right: 40 }}
+        fitPadding={{ top: 120, bottom: onMovePlayer ? 130 : 90, left: 40, right: 40 }}
         markers={markers}
         polygons={polygons}
         lines={lines}
@@ -104,49 +104,50 @@ export function RoundMap({
         onMarkerDragEnd={onMovePlayer ? (id, p) => id === "player" && onMovePlayer(p) : undefined}
       />
 
-      {/* Fundido superior para que el encabezado se lea sobre cualquier imagen */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/80 to-transparent" aria-hidden />
+      {/* Degradé superior para que el encabezado se lea sobre cualquier imagen */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-augusta-deep/85 to-transparent" aria-hidden />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        {/* ── Encabezado compacto: ‹ Hoyo N · Par │ distancias ── */}
-        <div className="flex items-start gap-2">
-          <button
-            onClick={onClose}
-            aria-label={t("player.closeMap")}
-            className="pointer-events-auto flex h-11 shrink-0 items-center gap-0.5 rounded-xl bg-white pl-1.5 pr-3 text-sm font-black text-ink shadow-lg active:bg-neutral-200"
-          >
-            <IconChevronLeft width={22} height={22} />
-            {t("player.back")}
-          </button>
-          <div className="flex min-w-0 flex-1 items-baseline gap-2 pt-2">
-            <h1 className="shrink-0 text-2xl font-black leading-none tracking-tight">
-              {t("player.hole")} {holeNumber}
-            </h1>
-            {par ? <span className="truncate text-sm font-bold text-neutral-300">{t("player.par")} {par}</span> : null}
-          </div>
-          <div className="flex shrink-0 flex-col items-end rounded-xl bg-black/75 px-3 py-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200">{t("distances.center")}</span>
-            <span className="text-3xl font-black leading-none text-amber-300 tabular">
-              {fmt(distances?.center.distanceM)}
-              <span className="ml-1 text-xs text-amber-200/80">{unitLabel}</span>
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <button
+          onClick={onClose}
+          aria-label={t("player.closeMap")}
+          className="pointer-events-auto flex h-12 shrink-0 items-center gap-1 rounded-[14px] bg-augusta-deep/90 pl-2 pr-3.5 text-[15px] font-semibold active:bg-augusta-deep"
+        >
+          <IconChevronLeft width={20} height={20} strokeWidth={2.4} />
+          {t("player.back")}
+        </button>
+        <div className="flex min-w-0 flex-1 flex-col pt-1">
+          <h1 className="font-display text-[26px] font-bold leading-none">
+            {t("player.hole")} {holeNumber}
+          </h1>
+          {par ? (
+            <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-cream/85">
+              {t("player.par")} {par}
             </span>
-            <span className="mt-0.5 text-[11px] font-bold text-neutral-300 tabular">
-              {t("distances.back").charAt(0)} {fmt(distances?.back.distanceM)} · {t("distances.front").charAt(0)} {fmt(distances?.front.distanceM)}
-            </span>
-          </div>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 flex-col items-end rounded-[18px] bg-augusta-deep/90 px-3.5 py-2">
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-gold">{t("distances.center")}</span>
+          <span className="flex items-baseline gap-1">
+            <span className="text-[40px] font-extrabold leading-none tracking-[-0.03em] text-gold tabular">{fmt(distances?.center.distanceM)}</span>
+            <span className="text-sm font-bold text-gold">{unitLabel}</span>
+          </span>
+          <span className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-cream/85 tabular">
+            {t("distances.back").charAt(0)} {fmt(distances?.back.distanceM)} · {t("distances.front").charAt(0)} {fmt(distances?.front.distanceM)}
+          </span>
         </div>
       </div>
 
       {/* Abajo: ayuda del modo prueba (arriba siempre está el green) + volver al hoyo. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
         {onMovePlayer ? (
-          <span className="mx-12 rounded-full bg-amber-400 px-3 py-1.5 text-center text-[11px] font-black uppercase tracking-wide text-black shadow-lg">
+          <span className="rounded-full bg-gold px-3.5 py-2 text-center text-xs font-extrabold uppercase tracking-[0.08em] text-ink">
             {t("player.simMapHint")}
           </span>
         ) : null}
         <button
           onClick={onClose}
-          className="pointer-events-auto flex min-h-12 w-full items-center justify-center rounded-xl bg-white text-base font-black text-ink shadow-lg active:bg-neutral-200"
+          className="pointer-events-auto h-14 w-full rounded-[16px] bg-gold font-display text-xl font-bold text-ink active:brightness-90"
         >
           {t("player.backToHole")}
         </button>

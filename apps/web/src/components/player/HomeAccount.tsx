@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { ButtonLink } from "@/components/ui/Button";
 import { usePlayerSession } from "@/lib/player/session";
 
 /** Acceso a "Mis rondas" (con sesión) o invitación a ingresar (sin sesión). */
@@ -10,12 +10,12 @@ export function HomeAccount() {
   const session = usePlayerSession();
   if (session === undefined) return <div className="h-14" aria-hidden />;
   return session ? (
-    <Link href="/me" className="flex min-h-14 items-center justify-center rounded-xl border-2 border-ink text-lg font-bold">
+    <ButtonLink href="/me" variant="outline" className="h-14 text-[17px]">
       {t("myRounds")}
-    </Link>
+    </ButtonLink>
   ) : (
-    <Link href={`/login?next=${encodeURIComponent("/")}`} className="flex min-h-14 items-center justify-center rounded-xl border-2 border-ink text-lg font-bold">
+    <ButtonLink href={`/login?next=${encodeURIComponent("/")}`} variant="outline" className="h-14 text-[17px]">
       {t("signInToSave")}
-    </Link>
+    </ButtonLink>
   );
 }

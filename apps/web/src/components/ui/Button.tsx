@@ -1,16 +1,19 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
-type Variant = "primary" | "secondary" | "danger" | "ghost";
+type Variant = "primary" | "secondary" | "danger" | "ghost" | "gold" | "outline";
 type Size = "md" | "lg" | "xl";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-bold transition-colors select-none disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex items-center justify-center gap-2 rounded-[16px] font-bold transition-colors select-none disabled:opacity-50 disabled:pointer-events-none";
 const variants: Record<Variant, string> = {
   primary: "bg-brand text-white hover:bg-brand-dark active:bg-brand-dark",
   secondary: "bg-white text-ink border-2 border-ink hover:bg-neutral-100",
   danger: "bg-danger text-white hover:bg-red-800",
   ghost: "text-ink hover:bg-neutral-100",
+  // Pantallas del jugador (fondo verde): primario dorado y secundario con borde crema.
+  gold: "bg-gold text-ink hover:brightness-95 active:brightness-90",
+  outline: "border-[1.5px] border-cream/70 text-cream font-semibold hover:bg-white/5 active:bg-black/10",
 };
 // Áreas táctiles grandes: 48 / 56 / 64 px.
 const sizes: Record<Size, string> = {

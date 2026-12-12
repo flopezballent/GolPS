@@ -15,11 +15,11 @@ export function UnitToggle({
   /** "dark": sobre fondo negro (seleccionado = blanco). */
   tone?: "light" | "dark";
 }) {
-  const on = tone === "dark" ? "bg-white text-ink" : "bg-ink text-white";
-  const off = tone === "dark" ? "bg-transparent text-neutral-300" : "bg-white text-ink";
+  const on = tone === "dark" ? "bg-cream text-ink" : "bg-ink text-white";
+  const off = tone === "dark" ? "bg-transparent text-cream/85" : "bg-white text-ink";
   const t = useTranslations("common");
   return (
-    <div role="radiogroup" className={`inline-flex shrink-0 overflow-hidden border-2 ${tone === "dark" ? "border-white" : "border-ink"} ${size === "sm" ? "rounded-lg" : "rounded-xl"}`}>
+    <div role="radiogroup" className={`inline-flex shrink-0 overflow-hidden border-2 ${tone === "dark" ? "border-cream/70" : "border-ink"} ${size === "sm" ? "rounded-lg" : "rounded-xl"}`}>
       {(["yd", "m"] as const).map((u) => (
         <button
           key={u}

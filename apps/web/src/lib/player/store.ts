@@ -25,6 +25,26 @@ export async function listRounds(): Promise<Round[]> {
   return all.sort((a, b) => b.startedAt - a.startedAt);
 }
 
+/** Rondas de una cancha guardadas en este dispositivo: la en curso primero, después las más recientes. */
+export async function listRoundsForCourse(courseId: string): Promise<Round[]> {
+  const all = (await listRounds()).filter((r) => r.course.id === courseId);
+  return all.sort((a, b) => Number(b.status === "in_progress") - Number(a.status === "in_progress") || b.startedAt - a.startedAt);
+}
+
+/**
+ * Pide al navegador que no borre los datos del sitio (p. ej. Safari los borra tras 7 días sin
+ * uso si la web no está instalada). Es un pedido: el navegador puede negarlo.
+ */
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (!navigator.storage?.persist) return false;
+    if (await navigator.storage.persisted()) return true;
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}
+
 export function getCurrentRoundId(): string | null {
   try {
     return localStorage.getItem(CURRENT_KEY);

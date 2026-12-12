@@ -179,7 +179,16 @@
     "strokesHint": "incluye putts",
     "openMap": "Abrir el mapa del hoyo",
     "expandMap": "Ampliar",
-    "backToHole": "Volver al hoyo"
+    "backToHole": "Volver al hoyo",
+    "yourRounds": "Tus rondas en esta cancha",
+    "yourRoundsHint": "Guardadas en este teléfono.",
+    "inProgress": "En curso",
+    "roundSummary": "{holes, plural, one {# hoyo} other {# hoyos}} · {strokes} golpes",
+    "roundNoScore": "Sin golpes anotados",
+    "continue": "Seguir",
+    "view": "Ver",
+    "atHole": "hoyo {hole}",
+    "strokesCount": "{strokes} golpes"
   },
   "parts": {
     "tee": "Tee",

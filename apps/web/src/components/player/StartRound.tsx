@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/Button";
 import { IconChevronLeft } from "@/components/ui/Icons";
 import { fetchCourse } from "@/lib/player/api";
 import { newId } from "@/lib/player/id";
-import { saveRound, setCurrentRoundId } from "@/lib/player/store";
+import { requestPersistentStorage, saveRound, setCurrentRoundId } from "@/lib/player/store";
+import { CourseRounds } from "./CourseRounds";
 import { useUnit } from "@/lib/player/useUnit";
 
 export function StartRound({ courseId }: { courseId: string }) {
@@ -44,6 +45,7 @@ export function StartRound({ courseId }: { courseId: string }) {
     });
     await saveRound(round);
     setCurrentRoundId(round.id);
+    void requestPersistentStorage();
     router.push(`/round/${round.id}`);
   }
 
@@ -92,9 +94,11 @@ export function StartRound({ courseId }: { courseId: string }) {
 
           {incomplete ? <p className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-warn">⚠ {t("incompleteWarning")}</p> : null}
 
-          <Button size="xl" className="mt-auto min-h-20 text-2xl" onClick={start} disabled={starting}>
+          <Button size="xl" className="min-h-20 text-2xl" onClick={start} disabled={starting}>
             {t("start")}
           </Button>
+
+          <CourseRounds courseId={course.id} />
         </>
       ) : null}
     </main>

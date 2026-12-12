@@ -69,12 +69,13 @@ export function styleMarkerEl(el: HTMLElement, m: MapMarker) {
     // Punto chico de color (p. ej. entrada/centro/fondo del green en el mapa del jugador).
     el.innerHTML = "";
     Object.assign(el.style, {
-      width: "16px",
-      height: "16px",
+      // Chico a propósito: entrada, centro y fondo suelen estar a pocos metros y no deben pisarse.
+      width: "9px",
+      height: "9px",
       borderRadius: "9999px",
       background: s.bg,
-      border: "2.5px solid #000",
-      boxShadow: "0 0 0 1.5px #fff, 0 1px 4px rgba(0,0,0,.6)",
+      border: "1.5px solid #000",
+      boxShadow: "0 0 0 1px #fff, 0 1px 3px rgba(0,0,0,.6)",
       filter: "none",
       display: "block",
     } satisfies Partial<CSSStyleDeclaration>);

@@ -6,6 +6,8 @@ import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPoly
 
 /** Más allá de esto no encuadramos al jugador (el mapa mostraría kilómetros). */
 const NEAR_M = 800;
+/** Desde más lejos el green se ve chico y entrada/centro/fondo se pisan: solo el centro. */
+const GREEN_DOTS_M = 350;
 
 /**
  * Mapa fijo del hoyo (no se mueve ni se toca): siempre encuadra al jugador y el green, con
@@ -54,13 +56,14 @@ export function HoleMiniMap({
     return () => ro.disconnect();
   }, []);
   const padding = useMemo(
-    // Abajo deja lugar a la etiqueta "Ampliar" (el jugador siempre queda abajo del encuadre).
     () => ({ top: padTop, bottom: padBottom, left: 18, right: Math.round((size?.w ?? 240) * fadeRight) }),
     [size?.w, fadeRight, padTop, padBottom],
   );
   const player = useMemo(() => (fix ? { lat: fix.lat, lng: fix.lng } : null), [fix]);
   const centroid = useMemo(() => (green ? polygonCentroid(green) : null), [green]);
-  const near = !!(player && centroid && haversineMeters(player, centroid) < NEAR_M);
+  const toGreen = player && centroid ? haversineMeters(player, centroid) : Infinity;
+  const near = toGreen < NEAR_M;
+  const showEnds = toGreen < GREEN_DOTS_M;
 
   // Encuadre y rotación: jugador + green con la línea jugador→green hacia arriba; si no, el hoyo.
   const view = useMemo(() => {
@@ -91,14 +94,14 @@ export function HoleMiniMap({
   const markers = useMemo<MapMarker[]>(() => {
     const ms: MapMarker[] = [];
     if (tee && !near) ms.push({ id: "tee", kind: "tee", position: tee });
-    if (distances && near) {
+    if (distances && showEnds) {
       ms.push({ id: "front", kind: "green_front", position: distances.front.point, variant: "dot" });
       ms.push({ id: "back", kind: "green_back", position: distances.back.point, variant: "dot" });
     }
     if (centroid) ms.push({ id: "center", kind: "green_center", position: centroid, variant: "dot" });
     if (player && near) ms.push({ id: "player", kind: "player", position: player });
     return ms;
-  }, [tee, near, distances, centroid, player]);
+  }, [tee, near, showEnds, distances, centroid, player]);
 
   const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
 

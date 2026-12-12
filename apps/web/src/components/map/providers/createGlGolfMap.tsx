@@ -30,7 +30,7 @@ interface GlMap {
   addSource(id: string, source: { type: "geojson"; data: FeatureCollection }): unknown;
   addLayer(layer: unknown): unknown;
   getSource(id: string): unknown;
-  easeTo(opts: { center: LngLatTuple; zoom?: number; bearing?: number }): unknown;
+  easeTo(opts: { center: LngLatTuple; zoom?: number; bearing?: number; duration?: number }): unknown;
   getBearing(): number;
   getCenter(): { lat: number; lng: number };
   resize(): unknown;
@@ -44,6 +44,8 @@ export interface GlAdapter {
     center: LngLatTuple;
     zoom: number;
     bearing: number;
+    interactive: boolean;
+    compactAttribution: boolean;
   }): GlMap;
   createMarker(el: HTMLElement, draggable: boolean, anchor: MarkerAnchor): GlMarker;
   createNavigationControl(): unknown;
@@ -70,6 +72,8 @@ export function createGlGolfMap(adapter: GlAdapter) {
     variant = "satellite",
     fitPadding = 60,
     showControls = true,
+    interactive = true,
+    compactAttribution = false,
     onMarkerDragEnd,
     onMapClick,
     onMarkerClick,
@@ -101,6 +105,8 @@ export function createGlGolfMap(adapter: GlAdapter) {
         center: toLngLat(cam?.center ?? initialCenter),
         zoom: cam?.zoom ?? initialZoom,
         bearing: initialBearing,
+        interactive,
+        compactAttribution,
       });
       if (showControls) map.addControl(adapter.createNavigationControl(), "top-right");
       map.on("click", (e) => callbacks.current.onMapClick?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
@@ -109,6 +115,13 @@ export function createGlGolfMap(adapter: GlAdapter) {
         map.addSource("golps-lines", { type: "geojson", data: linesGeoJSON() });
         map.addSource("golps-circles", { type: "geojson", data: circlesGeoJSON() });
         OVERLAY_LAYERS.forEach((layer) => map.addLayer(layer));
+        // Los créditos compactos arrancan desplegados y se pliegan al mover el mapa; en un mapa
+        // fijo nunca se moverían, así que los plegamos al cargar (queda el ícono ⓘ).
+        if (compactAttribution) {
+          el.querySelectorAll<HTMLElement>("[class*='compact-show']").forEach((n) =>
+            n.classList.forEach((c) => c.endsWith("compact-show") && n.classList.remove(c)),
+          );
+        }
         setLoaded(true);
       });
       mapRef.current = map;
@@ -188,11 +201,13 @@ export function createGlGolfMap(adapter: GlAdapter) {
         const map = mapRef.current;
         const el = containerRef.current;
         if (!map || !el) return;
-        const bearing = map.getBearing();
+        const bearing = opts?.bearing ?? map.getBearing();
         const cam = fitRotated(points, bearing, { width: el.clientWidth, height: el.clientHeight }, toPadding(opts?.padding ?? fitPadding), {
           maxZoom: opts?.maxZoom ?? 18,
         });
-        if (cam) map.easeTo({ center: toLngLat(cam.center), zoom: cam.zoom, bearing });
+        if (cam) {
+          map.easeTo({ center: toLngLat(cam.center), zoom: cam.zoom, bearing: cam.bearing, ...(opts?.animate === false ? { duration: 0 } : {}) });
+        }
       },
       getCenter() {
         const c = mapRef.current?.getCenter();

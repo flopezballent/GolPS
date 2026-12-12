@@ -1,0 +1,98 @@
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import { haversineMeters, holeBearing, polygonCentroid, type GeoFix, type GreenDistances, type LatLng } from "@golps/core";
+import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPadding, type MapPolygon } from "@/components/map/GolfMap";
+
+/** Más allá de esto no encuadramos al jugador (el mapa mostraría kilómetros). */
+const NEAR_M = 800;
+
+/**
+ * Mapa fijo del hoyo (no se mueve ni se toca): siempre encuadra al jugador y el green, con
+ * la línea de juego hacia arriba. Si el jugador está lejos o sin GPS, muestra el hoyo entero.
+ */
+export function HoleMiniMap({
+  tee,
+  green,
+  fix,
+  distances,
+  padding,
+  className = "",
+}: {
+  tee: LatLng | null;
+  green: LatLng[] | null;
+  fix: GeoFix | null;
+  distances: GreenDistances | null;
+  /** Margen del encuadre (p. ej. más a la derecha, donde el mapa se funde con las distancias). */
+  padding: MapPadding;
+  className?: string;
+}) {
+  const mapRef = useRef<GolfMapHandle>(null);
+  const player = useMemo(() => (fix ? { lat: fix.lat, lng: fix.lng } : null), [fix]);
+  const centroid = useMemo(() => (green ? polygonCentroid(green) : null), [green]);
+  const near = !!(player && centroid && haversineMeters(player, centroid) < NEAR_M);
+
+  // Encuadre y rotación: jugador + green con la línea jugador→green hacia arriba; si no, el hoyo.
+  const view = useMemo(() => {
+    const holePts = [...(tee ? [tee] : []), ...(green ?? [])];
+    if (near && player && green) {
+      const onGreenOrClose = haversineMeters(player, centroid!) < 15;
+      return { points: [...green, player], bearing: holeBearing(onGreenOrClose ? (tee ?? player) : player, centroid) };
+    }
+    return { points: holePts, bearing: holeBearing(tee, centroid) };
+  }, [near, player, green, tee, centroid]);
+
+  // Reencuadrar solo si el jugador se movió > 2 m o el rumbo cambió > 3°: evita que tiemble.
+  const last = useRef<{ p: LatLng | null; bearing: number } | null>(null);
+  useEffect(() => {
+    if (view.points.length < 2) return;
+    const prev = last.current;
+    const moved = !prev || !player || !prev.p ? true : haversineMeters(prev.p, player) > 2;
+    const turned = !prev || Math.abs(((view.bearing - prev.bearing + 540) % 360) - 180) > 3;
+    if (!moved && !turned) return;
+    last.current = { p: player, bearing: view.bearing };
+    mapRef.current?.fitPoints(view.points, { bearing: view.bearing, padding, maxZoom: 19, animate: prev != null });
+  }, [view, player, padding]);
+
+  const markers = useMemo<MapMarker[]>(() => {
+    const ms: MapMarker[] = [];
+    if (tee && !near) ms.push({ id: "tee", kind: "tee", position: tee });
+    if (distances && near) {
+      ms.push({ id: "front", kind: "green_front", position: distances.front.point, variant: "dot" });
+      ms.push({ id: "back", kind: "green_back", position: distances.back.point, variant: "dot" });
+    }
+    if (centroid) ms.push({ id: "center", kind: "green_center", position: centroid, variant: "dot" });
+    if (player && near) ms.push({ id: "player", kind: "player", position: player });
+    return ms;
+  }, [tee, near, distances, centroid, player]);
+
+  const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
+
+  const lines = useMemo<MapLine[]>(() => {
+    if (!player || !near || !centroid) return [];
+    const end = distances?.method === "line" ? distances.back.point : centroid;
+    return [{ id: "aim", points: [player, end], dashed: true }];
+  }, [player, near, centroid, distances]);
+
+  if (view.points.length < 2) return <div className={`bg-neutral-900 ${className}`} aria-hidden />;
+
+  return (
+    <div className={`pointer-events-none ${className}`} aria-hidden>
+      <GolfMap
+        ref={mapRef}
+        className="absolute inset-0"
+        interactive={false}
+        compactAttribution
+        showControls={false}
+        initialCenter={centroid ?? view.points[0]!}
+        initialFit={view.points}
+        initialBearing={view.bearing}
+        fitPadding={padding}
+        fitMaxZoom={19}
+        markers={markers}
+        polygons={polygons}
+        lines={lines}
+      />
+    </div>
+  );
+}

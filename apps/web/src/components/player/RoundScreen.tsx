@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   accuracyLevel,
@@ -27,6 +27,7 @@ import { useLocation } from "@/lib/location/useLocation";
 import { loadRound, saveRound } from "@/lib/player/store";
 import { useUnit } from "@/lib/player/useUnit";
 import { useWakeLock } from "@/lib/player/useWakeLock";
+import { HoleMiniMap } from "./HoleMiniMap";
 import { RoundMap } from "./RoundMap";
 import { Scorecard } from "./Scorecard";
 
@@ -50,6 +51,12 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       alive = false;
     };
   }, [roundId]);
+
+  // Margen del minimapa: más a la derecha, donde se funde con las distancias.
+  const miniMapPadding = useMemo(() => {
+    const w = typeof window === "undefined" ? 375 : window.innerWidth * 0.64;
+    return { top: 28, bottom: 48, left: 18, right: Math.round(w * 0.42) };
+  }, []);
 
   /** Aplica un cambio a la ronda y lo persiste en el dispositivo. */
   function update(fn: (r: Round, now: number) => Round) {
@@ -154,17 +161,31 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         </button>
       ) : null}
 
-      {/* ── Distancias ── */}
-      <Distances
-        holeNumber={holeNumber}
-        onSimulate={tee || greenCenter ? () => setSim(tee ?? greenCenter) : undefined}
-        unit={unit}
-        fix={fix}
-        geoError={geoError}
-        front={gd?.front.distanceM ?? null}
-        center={gd?.center.distanceM ?? null}
-        back={gd?.back.distanceM ?? null}
-      />
+      {/* ── Mapa fijo (izquierda) + distancias (derecha), fundidos ── */}
+      <section className="relative min-h-0 flex-1 overflow-hidden">
+        <HoleMiniMap
+          tee={tee}
+          green={green}
+          fix={fix}
+          distances={gd}
+          padding={miniMapPadding}
+          className="absolute inset-y-0 left-0 w-[64%]"
+        />
+        <div className="pointer-events-none absolute inset-y-0 left-[30%] w-[34%] bg-gradient-to-r from-transparent via-black/70 to-black" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-black to-transparent" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-black to-transparent" aria-hidden />
+        <Distances
+          className="absolute inset-y-0 right-0 w-[50%]"
+          holeNumber={holeNumber}
+          onSimulate={tee || greenCenter ? () => setSim(tee ?? greenCenter) : undefined}
+          unit={unit}
+          fix={fix}
+          geoError={geoError}
+          front={gd?.front.distanceM ?? null}
+          center={gd?.center.distanceM ?? null}
+          back={gd?.back.distanceM ?? null}
+        />
+      </section>
 
       {/* ── Golpes y putts ── */}
       <section className="flex flex-col gap-2 px-3">
@@ -252,6 +273,7 @@ const fmt = (m: number | null, unit: DistanceUnit) => (m == null ? "—" : Strin
 const FAR_THRESHOLD = 999;
 
 function Distances({
+  className,
   holeNumber,
   onSimulate,
   unit,
@@ -261,6 +283,7 @@ function Distances({
   center,
   back,
 }: {
+  className: string;
   holeNumber: number;
   /** Si se pasa, ofrece "simular que estoy en el tee" cuando no hay distancias útiles. */
   onSimulate?: () => void;
@@ -275,24 +298,25 @@ function Distances({
   const unitLabel = unit === "yd" ? t("common.yards") : t("common.meters");
   const level = fix ? accuracyLevel(fix.accuracyM) : null;
   const levelClass = { good: "bg-brand text-white", fair: "bg-amber-400 text-black", poor: "bg-danger text-white" };
+  const col = `${className} flex flex-col justify-center pr-4 pl-1`;
 
   // Sin GPS: mensaje claro en lugar de números.
   if (!fix) {
     const denied = geoError?.code === "permission_denied";
     return (
-      <section className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-        {!geoError ? <span className="size-10 animate-spin rounded-full border-4 border-neutral-600 border-t-white" aria-hidden /> : null}
-        <p className="text-2xl font-bold">
+      <div className={`${col} items-end gap-2 text-right`}>
+        {!geoError ? <span className="size-8 animate-spin rounded-full border-4 border-neutral-600 border-t-white" aria-hidden /> : null}
+        <p className="text-lg font-bold leading-snug">
           {denied ? t("player.gpsDenied") : geoError ? t("player.gpsUnavailable") : t("player.waitingGps")}
         </p>
-        {denied ? <p className="text-neutral-400">{t("player.gpsDeniedHelp")}</p> : null}
+        {denied ? <p className="text-xs text-neutral-400">{t("player.gpsDeniedHelp")}</p> : null}
         {geoError && onSimulate ? <SimulateButton onClick={onSimulate} /> : null}
-      </section>
+      </div>
     );
   }
 
   const gpsPill = (
-    <span className={`rounded-full px-3 py-1 text-sm font-bold ${level ? levelClass[level] : ""}`}>
+    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${level ? levelClass[level] : ""}`}>
       {t("distances.accuracy", { accuracy: Math.round(fix.accuracyM) })}
     </span>
   );
@@ -302,41 +326,37 @@ function Distances({
   if (ref != null && metersTo(ref, unit) > FAR_THRESHOLD) {
     const km = (ref / 1000).toLocaleString("es-AR", { maximumFractionDigits: ref < 10_000 ? 1 : 0 });
     return (
-      <section className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center" aria-live="polite">
-        <p className="text-lg font-bold uppercase tracking-wide text-neutral-400">{t("player.farTitle", { hole: holeNumber })}</p>
-        <p className="text-6xl font-black tabular">{t("player.km", { distance: km })}</p>
-        <p className="text-neutral-400">{t("player.farHelp")}</p>
+      <div className={`${col} items-end gap-2 text-right`} aria-live="polite">
+        <p className="text-sm font-bold uppercase leading-tight tracking-wide text-neutral-400">{t("player.farTitle", { hole: holeNumber })}</p>
+        <p className="text-4xl font-black tabular">{t("player.km", { distance: km })}</p>
+        <p className="text-xs text-neutral-400">{t("player.farHelp")}</p>
         {gpsPill}
         {onSimulate ? <SimulateButton onClick={onSimulate} /> : null}
-      </section>
+      </div>
     );
   }
 
   // Tamaño según la cantidad de dígitos: nunca se corta (p. ej. 1000+ en metros/yardas).
-  const bigSize = (v: string) => (v.length <= 3 ? "text-[min(32vw,17dvh)]" : "text-[min(23vw,13dvh)]");
-  const smallSize = (v: string) => (v.length <= 3 ? "text-[min(15vw,8dvh)]" : "text-[min(12vw,7dvh)]");
+  const size = (v: string, big: boolean) =>
+    big ? (v.length <= 3 ? "text-[min(19vw,11dvh)]" : "text-[min(14vw,8dvh)]") : v.length <= 3 ? "text-[min(12vw,7dvh)]" : "text-[min(9vw,5.5dvh)]";
 
   const row = (label: string, value: string, big = false) => (
-    <div className={`flex min-w-0 items-baseline justify-between gap-3 ${big ? "" : "opacity-95"}`}>
-      <span className={`font-bold uppercase tracking-wide text-neutral-400 ${big ? "text-xl" : "text-lg"}`}>{label}</span>
+    <div className="flex flex-col items-end">
+      <span className={`font-bold uppercase tracking-wide ${big ? "text-sm text-amber-200" : "text-xs text-neutral-400"}`}>{label}</span>
       <span className="flex items-baseline">
-        <span
-          className={`font-black leading-none tabular ${big ? bigSize(value) : smallSize(value)}`}
-        >
-          {value}
-        </span>
-        <span className="ml-1 text-lg font-bold text-neutral-500">{unitLabel}</span>
+        <span className={`font-black leading-[0.95] tabular ${size(value, big)} ${big ? "text-amber-300" : ""}`}>{value}</span>
+        <span className={`ml-1 font-bold ${big ? "text-base text-amber-200/80" : "text-sm text-neutral-500"}`}>{unitLabel}</span>
       </span>
     </div>
   );
 
   return (
-    <section className="flex flex-1 flex-col justify-center gap-1 px-4" aria-live="polite">
+    <div className={`${col} items-end gap-[min(2.5dvh,1rem)]`} aria-live="polite">
       {row(t("distances.back"), fmt(back, unit))}
-      <div className="border-y border-neutral-800 py-1">{row(t("distances.center"), fmt(center, unit), true)}</div>
+      {row(t("distances.center"), fmt(center, unit), true)}
       {row(t("distances.front"), fmt(front, unit))}
-      <div className="mt-1 flex justify-end">{gpsPill}</div>
-    </section>
+      <div className="mt-1">{gpsPill}</div>
+    </div>
   );
 }
 
@@ -385,7 +405,7 @@ function Counter({
 function SimulateButton({ onClick }: { onClick: () => void }) {
   const t = useTranslations("player");
   return (
-    <button onClick={onClick} className="mt-4 min-h-14 rounded-2xl border-2 border-amber-400 px-5 text-lg font-black text-amber-300 active:bg-neutral-900">
+    <button onClick={onClick} className="mt-2 min-h-12 w-full rounded-xl border-2 border-amber-400 px-2 text-sm font-black leading-tight text-amber-300 active:bg-neutral-900">
       {t("simulate")}
     </button>
   );

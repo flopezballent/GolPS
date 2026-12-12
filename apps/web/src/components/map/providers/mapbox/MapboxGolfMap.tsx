@@ -12,7 +12,7 @@ const STYLES = {
 };
 
 const adapter: GlAdapter = {
-  createMap({ container, variant, center, zoom, bearing }) {
+  createMap({ container, variant, center, zoom, bearing, interactive }) {
     mapboxgl.accessToken = env.mapboxToken;
     const map = new mapboxgl.Map({
       container,
@@ -20,6 +20,7 @@ const adapter: GlAdapter = {
       center,
       zoom,
       bearing,
+      interactive,
       // Sin rotación ni inclinación: el norte siempre arriba (menos confuso al marcar puntos).
       dragRotate: false,
       pitchWithRotate: false,

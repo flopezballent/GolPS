@@ -57,7 +57,8 @@ export type MapPadding = number | { top: number; right: number; bottom: number; 
 
 export interface GolfMapHandle {
   centerOn(position: LatLng, zoom?: number): void;
-  fitPoints(points: LatLng[], opts?: { padding?: MapPadding; maxZoom?: number }): void;
+  /** Encuadra los puntos. `bearing` rota el mapa (por defecto mantiene la rotación actual). */
+  fitPoints(points: LatLng[], opts?: { padding?: MapPadding; maxZoom?: number; bearing?: number; animate?: boolean }): void;
   /** Centro visible del mapa (para colocar puntos con la mira central). */
   getCenter(): LatLng | null;
 }
@@ -80,6 +81,10 @@ export interface GolfMapProps {
   fitPadding?: MapPadding;
   /** Controles de zoom/brújula del proveedor (por defecto true). */
   showControls?: boolean;
+  /** false = mapa fijo: no se puede arrastrar, hacer zoom ni tocar (por defecto true). */
+  interactive?: boolean;
+  /** Créditos del proveedor en versión compacta (ícono ⓘ), para mapas chicos. */
+  compactAttribution?: boolean;
   onMarkerDragEnd?: (id: string, position: LatLng) => void;
   onMapClick?: (position: LatLng) => void;
   onMarkerClick?: (id: string) => void;

@@ -175,10 +175,11 @@
     "simulate": "Simular que estoy en el tee",
     "simBadge": "Modo prueba",
     "simExit": "tocá para salir",
-    "simMapHint": "Modo prueba: tocá el mapa para moverte",
+    "simMapHint": "Modo prueba: tocá para moverte",
     "strokesHint": "incluye putts",
     "openMap": "Abrir el mapa del hoyo",
-    "expandMap": "Ampliar"
+    "expandMap": "Ampliar",
+    "backToHole": "Volver al hoyo"
   },
   "parts": {
     "tee": "Tee",

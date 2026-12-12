@@ -74,6 +74,7 @@ export function createGlGolfMap(adapter: GlAdapter) {
     showControls = true,
     interactive = true,
     compactAttribution = false,
+    bottomInset = 0,
     onMarkerDragEnd,
     onMapClick,
     onMarkerClick,
@@ -219,6 +220,15 @@ export function createGlGolfMap(adapter: GlAdapter) {
         return c ? { lat: c.lat, lng: c.lng } : null;
       },
     }));
+
+    // Controles inferiores (créditos) por encima de barras superpuestas.
+    useEffect(() => {
+      const el = containerRef.current;
+      if (!el || !loaded) return;
+      el.querySelectorAll<HTMLElement>("[class$='ctrl-bottom-left'], [class$='ctrl-bottom-right'], [class*='ctrl-bottom-']").forEach((n) => {
+        n.style.bottom = `${bottomInset}px`;
+      });
+    }, [bottomInset, loaded]);
 
     if (unavailable) {
       return <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-white">{unavailable}</div>;

@@ -90,11 +90,12 @@ export function RoundMap({
         className="absolute inset-0"
         showControls={false}
         compactAttribution
+        bottomInset={64}
         initialCenter={center}
         initialZoom={17}
         initialFit={fitPoints.length >= 2 ? fitPoints : undefined}
         initialBearing={bearing}
-        fitPadding={{ top: 110, bottom: onMovePlayer ? 70 : 50, left: 40, right: 40 }}
+        fitPadding={{ top: 110, bottom: onMovePlayer ? 120 : 80, left: 40, right: 40 }}
         markers={markers}
         polygons={polygons}
         lines={lines}
@@ -106,15 +107,16 @@ export function RoundMap({
       {/* Fundido superior para que el encabezado se lea sobre cualquier imagen */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/80 to-transparent" aria-hidden />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         {/* ── Encabezado compacto: ‹ Hoyo N · Par │ distancias ── */}
         <div className="flex items-start gap-2">
           <button
             onClick={onClose}
             aria-label={t("player.closeMap")}
-            className="pointer-events-auto flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-900/90 active:bg-neutral-700"
+            className="pointer-events-auto flex h-11 shrink-0 items-center gap-0.5 rounded-xl bg-white pl-1.5 pr-3 text-sm font-black text-ink shadow-lg active:bg-neutral-200"
           >
-            <IconChevronLeft width={26} height={26} />
+            <IconChevronLeft width={22} height={22} />
+            {t("player.back")}
           </button>
           <div className="flex min-w-0 flex-1 items-baseline gap-2 pt-2">
             <h1 className="shrink-0 text-2xl font-black leading-none tracking-tight">
@@ -135,14 +137,20 @@ export function RoundMap({
         </div>
       </div>
 
-      {/* Ayuda del modo prueba abajo: arriba siempre está el green. */}
-      {onMovePlayer ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-14 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <span className="rounded-full bg-amber-400 px-3 py-1.5 text-center text-[11px] font-black uppercase tracking-wide text-black shadow-lg">
+      {/* Abajo: ayuda del modo prueba (arriba siempre está el green) + volver al hoyo. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        {onMovePlayer ? (
+          <span className="mx-12 rounded-full bg-amber-400 px-3 py-1.5 text-center text-[11px] font-black uppercase tracking-wide text-black shadow-lg">
             {t("player.simMapHint")}
           </span>
-        </div>
-      ) : null}
+        ) : null}
+        <button
+          onClick={onClose}
+          className="pointer-events-auto flex min-h-12 w-full items-center justify-center rounded-xl bg-white text-base font-black text-ink shadow-lg active:bg-neutral-200"
+        >
+          {t("player.backToHole")}
+        </button>
+      </div>
     </div>
   );
 }

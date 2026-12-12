@@ -85,6 +85,8 @@ export interface GolfMapProps {
   interactive?: boolean;
   /** Créditos del proveedor en versión compacta (ícono ⓘ), para mapas chicos. */
   compactAttribution?: boolean;
+  /** Sube los controles inferiores (créditos) para que no queden bajo barras superpuestas (px). */
+  bottomInset?: number;
   onMarkerDragEnd?: (id: string, position: LatLng) => void;
   onMapClick?: (position: LatLng) => void;
   onMarkerClick?: (id: string) => void;

@@ -67,21 +67,52 @@ describe("más cercano / más lejano", () => {
   });
 });
 
-describe("greenDistances", () => {
-  it("de afuera: entrada < centro < fondo", () => {
+describe("greenDistances (línea de juego, como Garmin)", () => {
+  it("de afuera: entrada y fondo sobre la línea al centro (círculo de 15 m a 140 m)", () => {
     const d = greenDistances(at(200, 140), circle)!;
+    expect(d.method).toBe("line");
     expect(d.onGreen).toBe(false);
     expect(d.front.distanceM).toBeCloseTo(125, 0);
     expect(d.center.distanceM).toBeCloseTo(140, 0);
-    expect(d.back.distanceM).toBeGreaterThan(154);
-    expect(d.back.distanceM).toBeLessThan(155.5);
+    expect(d.back.distanceM).toBeCloseTo(155, 0);
   });
-  it("sobre el green: entrada = 0", () => {
-    const d = greenDistances(at(45, 5), circle)!;
+
+  it("rectángulo desde el sur: 85 / 100 / 115 (sobre la línea, no la esquina más lejana)", () => {
+    const d = greenDistances(at(180, 100), rect)!;
+    expect(d.front.distanceM).toBeCloseTo(85, 0);
+    expect(d.center.distanceM).toBeCloseTo(100, 0);
+    expect(d.back.distanceM).toBeCloseTo(115, 0); // la esquina más lejana estaría a 115,4
+    expect(d.back.distanceM).toBeLessThan(Math.hypot(115, 10) - 0.2);
+  });
+
+  it("green alargado visto de costado: entrada/fondo cortos (cruza por lo ancho)", () => {
+    // rect: 30 m N-S × 20 m E-O; desde el este, la línea cruza los 20 m de ancho
+    const d = greenDistances(at(90, 60), rect)!;
+    expect(d.back.distanceM - d.front.distanceM).toBeCloseTo(20, 0);
+  });
+
+  it("los puntos de entrada y fondo están alineados con el jugador y el centro", () => {
+    const player = at(230, 120);
+    const d = greenDistances(player, circle)!;
+    const sum = haversineMeters(player, d.front.point) + haversineMeters(d.front.point, d.center.point);
+    expect(sum).toBeCloseTo(d.center.distanceM, 1);
+  });
+
+  it("sobre el green: entrada = 0 y fondo donde sale la línea", () => {
+    const d = greenDistances(at(180, 5), circle)!; // 5 m al sur del centro
     expect(d.onGreen).toBe(true);
     expect(d.front.distanceM).toBe(0);
     expect(d.center.distanceM).toBeCloseTo(5, 1);
+    expect(d.back.distanceM).toBeCloseTo(20, 0); // 5 + 15
   });
+
+  it("respaldo cuando la línea no sirve (parado justo en el centro)", () => {
+    const d = greenDistances(c0, circle)!;
+    expect(d.method).toBe("fallback");
+    expect(d.front.distanceM).toBe(0);
+    expect(d.back.distanceM).toBeCloseTo(15, 0);
+  });
+
   it("null con menos de 3 vértices", () => {
     expect(greenDistances(c0, rect.slice(0, 2))).toBeNull();
   });

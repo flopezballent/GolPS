@@ -45,7 +45,7 @@ export function RoundMap({
     const ms: MapMarker[] = [];
     if (tee) ms.push({ id: "tee", kind: "tee", position: tee });
     if (distances && playerNear) {
-      // Entrada y fondo se mueven con el jugador: son el punto más cercano y el más lejano del green.
+      // Entrada y fondo se mueven con el jugador: donde su línea al centro entra y sale del green.
       ms.push({ id: "front", kind: "green_front", position: distances.front.point, variant: "dot" });
       ms.push({ id: "back", kind: "green_back", position: distances.back.point, variant: "dot" });
     }
@@ -56,9 +56,13 @@ export function RoundMap({
 
   const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
 
+  // Línea de juego: jugador → entrada → centro → fondo (todos alineados, como Garmin).
   const lines = useMemo<MapLine[]>(
-    () => (player && centroid && playerNear ? [{ id: "aim", points: [player, centroid], dashed: true }] : []),
-    [player, centroid, playerNear],
+    () =>
+      player && centroid && playerNear
+        ? [{ id: "aim", points: [player, distances?.method === "line" ? distances.back.point : centroid], dashed: true }]
+        : [],
+    [player, centroid, playerNear, distances],
   );
 
   const circles = useMemo<MapCircle[]>(

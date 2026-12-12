@@ -170,7 +170,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
     }
   }
 
-  const distances = player && green.length >= 3 ? greenDistances(player, green) : null;
+  const distances = useMemo(() => (player && green.length >= 3 ? greenDistances(player, green) : null), [player, green]);
 
   const markers = useMemo<MapMarker[]>(() => {
     const ms: MapMarker[] = [];
@@ -199,9 +199,10 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
     const ls: MapLine[] = [];
     if (green.length === 2) ls.push({ id: "green-partial", points: green });
     const origin = mode === "preview" ? player : tee;
-    if (origin && centroid) ls.push({ id: "aim", points: [origin, centroid], dashed: true });
+    const end = mode === "preview" && distances?.method === "line" ? distances.back.point : centroid;
+    if (origin && end) ls.push({ id: "aim", points: [origin, end], dashed: true });
     return ls;
-  }, [green, mode, player, tee, centroid]);
+  }, [green, mode, player, tee, centroid, distances]);
 
   function toggleMode() {
     if (mode === "edit") {

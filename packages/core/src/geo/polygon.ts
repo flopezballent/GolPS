@@ -113,25 +113,73 @@ export function farthestPointOnRing(p: LatLng, ring: Ring): PointAtDistance | nu
 }
 
 export interface GreenDistances {
-  /** Punto más cercano del green (0 m si estás sobre el green). */
+  /** Donde la línea de juego entra al green (0 m si estás sobre el green). */
   front: PointAtDistance;
   /** Centroide del green. */
   center: PointAtDistance;
-  /** Punto más lejano del green. */
+  /** Donde la línea de juego sale del green. */
   back: PointAtDistance;
   onGreen: boolean;
+  /** "line": sobre la línea jugador→centro (como Garmin); "fallback": más cercano/más lejano. */
+  method: "line" | "fallback";
 }
 
-/** Distancias de juego a un green poligonal desde la posición del jugador. */
+/**
+ * Intersecciones de la semirrecta desde `p` en dirección a `toward` con el borde del polígono.
+ * Devuelve las distancias (en metros, sobre la semirrecta) ordenadas de menor a mayor.
+ */
+function rayHits(p: LatLng, toward: LatLng, ring: Ring): { t: number; point: LatLng }[] {
+  const f = frame(ring[0]!);
+  const o = f.to(p);
+  const c = f.to(toward);
+  const len = Math.hypot(c.x - o.x, c.y - o.y);
+  // A menos de 1 m del centro la dirección "hacia el centro" es ruido: no hay línea de juego.
+  if (len < 1) return [];
+  const d = { x: (c.x - o.x) / len, y: (c.y - o.y) / len };
+  const pts = ring.map(f.to);
+  const hits: { t: number; point: LatLng }[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i]!, b = pts[(i + 1) % pts.length]!;
+    const e = { x: b.x - a.x, y: b.y - a.y };
+    const denom = d.x * e.y - d.y * e.x;
+    if (Math.abs(denom) < 1e-12) continue; // lado paralelo a la línea
+    const w = { x: a.x - o.x, y: a.y - o.y };
+    const t = (w.x * e.y - w.y * e.x) / denom; // sobre la semirrecta
+    const s = (w.x * d.y - w.y * d.x) / denom; // sobre el lado [0, 1]
+    if (t >= 0 && s >= 0 && s <= 1) hits.push({ t, point: f.from({ x: o.x + t * d.x, y: o.y + t * d.y }) });
+  }
+  return hits.sort((x, y) => x.t - y.t);
+}
+
+/**
+ * Distancias de juego a un green poligonal, como los GPS de golf (Garmin): entrada y fondo
+ * son donde la línea del jugador al centro del green entra y sale del green.
+ */
 export function greenDistances(p: LatLng, ring: Ring): GreenDistances | null {
   if (ring.length < 3) return null;
   const centroid = polygonCentroid(ring)!;
   const onGreen = pointInPolygon(p, ring);
+  const center = { point: centroid, distanceM: haversineMeters(p, centroid) };
+  const hits = rayHits(p, centroid, ring);
+
+  if (hits.length > 0 && (onGreen || hits.length >= 2)) {
+    const first = hits[0]!, last = hits[hits.length - 1]!;
+    return {
+      front: onGreen ? { point: p, distanceM: 0 } : { point: first.point, distanceM: haversineMeters(p, first.point) },
+      center,
+      back: { point: last.point, distanceM: haversineMeters(p, last.point) },
+      onGreen,
+      method: "line",
+    };
+  }
+
+  // Respaldo (p. ej. green en medialuna con el centroide afuera, o parado justo en el centro).
   return {
     front: onGreen ? { point: p, distanceM: 0 } : nearestPointOnRing(p, ring)!,
-    center: { point: centroid, distanceM: haversineMeters(p, centroid) },
+    center,
     back: farthestPointOnRing(p, ring)!,
     onGreen,
+    method: "fallback",
   };
 }
 

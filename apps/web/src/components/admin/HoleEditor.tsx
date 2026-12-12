@@ -19,6 +19,7 @@ import {
   type LatLng,
 } from "@golps/core";
 import { saveHoleAction } from "@/app/admin/actions";
+import { Crosshair } from "@/components/map/Crosshair";
 import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { HoleDistances } from "@/components/player/HoleDistances";
 import { UnitToggle } from "@/components/player/UnitToggle";
@@ -318,7 +319,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
         onMarkerDragEnd={onMarkerDragEnd}
       />
 
-      {mode === "edit" ? <Crosshair /> : null}
+      {mode === "edit" ? <Crosshair className="z-[5]" /> : null}
 
       {/* ── Arriba: navegación de hoyos + par/handicap ── */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
@@ -503,23 +504,5 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
         ) : null}
       </div>
     </div>
-  );
-}
-
-/** Mira fija en el centro del mapa: el "+" ubica el punto exactamente acá. */
-function Crosshair() {
-  const ticks = "M22 4v12M22 28v12M4 22h12M28 22h12";
-  return (
-    <svg
-      className="pointer-events-none absolute left-1/2 top-1/2 z-[5] -translate-x-1/2 -translate-y-1/2"
-      width="44"
-      height="44"
-      viewBox="0 0 44 44"
-      aria-hidden
-    >
-      <path d={ticks} stroke="#000" strokeWidth="5" strokeLinecap="round" />
-      <path d={ticks} stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="22" cy="22" r="2.5" fill="#fff" stroke="#000" strokeWidth="1.5" />
-    </svg>
   );
 }

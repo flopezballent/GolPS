@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   haversineMeters,
@@ -12,6 +12,7 @@ import {
   type GreenDistances,
   type LatLng,
 } from "@golps/core";
+import { Crosshair } from "@/components/map/Crosshair";
 import { GolfMap, type MapCircle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { IconChevronLeft } from "@/components/ui/Icons";
 
@@ -40,6 +41,8 @@ export function RoundMap({
   onMovePlayer?: (p: LatLng) => void;
 }) {
   const t = useTranslations();
+  // Mira: distancia desde el jugador hasta el centro del mapa (se mide moviendo el mapa).
+  const [aim, setAim] = useState<LatLng | null>(null);
   const player = useMemo(() => (fix ? { lat: fix.lat, lng: fix.lng } : null), [fix]);
   const centroid = useMemo(() => (green ? polygonCentroid(green) : null), [green]);
   const playerNear = player && centroid ? haversineMeters(player, centroid) < 800 : false;
@@ -102,7 +105,17 @@ export function RoundMap({
         circles={circles}
         onMapClick={onMovePlayer}
         onMarkerDragEnd={onMovePlayer ? (id, p) => id === "player" && onMovePlayer(p) : undefined}
+        onCenterChange={setAim}
       />
+
+      {/* Mira central con la distancia desde tu posición */}
+      <Crosshair className="z-[5]" />
+      <span
+        className="pointer-events-none absolute left-1/2 top-1/2 z-[5] -translate-x-1/2 -translate-y-[calc(100%+30px)] whitespace-nowrap rounded-full bg-augusta px-2.5 py-1 text-sm font-bold text-white shadow-lg tabular"
+        aria-live="polite"
+      >
+        {player && aim ? `${Math.round(metersTo(haversineMeters(player, aim), unit))} ${unitLabel}` : t("distances.noGps")}
+      </span>
 
       {/* Degradé superior para que el encabezado se lea sobre cualquier imagen */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-augusta-deep/85 to-transparent" aria-hidden />

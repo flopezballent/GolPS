@@ -92,6 +92,8 @@ export interface GolfMapProps {
   onMarkerDragEnd?: (id: string, position: LatLng) => void;
   onMapClick?: (position: LatLng) => void;
   onMarkerClick?: (id: string) => void;
+  /** Centro visible del mapa, al cargar y mientras se mueve (p. ej. para medir hasta una mira). */
+  onCenterChange?: (center: LatLng) => void;
   className?: string;
   ref?: Ref<GolfMapHandle>;
 }

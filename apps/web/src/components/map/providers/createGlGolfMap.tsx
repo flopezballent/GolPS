@@ -26,6 +26,7 @@ interface GlSource {
 interface GlMap {
   on(event: "load", fn: () => void): unknown;
   on(event: "click", fn: (e: { lngLat: { lat: number; lng: number } }) => void): unknown;
+  on(event: "move", fn: () => void): unknown;
   addControl(control: unknown, position?: string): unknown;
   addSource(id: string, source: { type: "geojson"; data: FeatureCollection }): unknown;
   addLayer(layer: unknown): unknown;
@@ -80,16 +81,17 @@ export function createGlGolfMap(adapter: GlAdapter) {
     onMarkerDragEnd,
     onMapClick,
     onMarkerClick,
+    onCenterChange,
   }: GolfMapProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<GlMap | null>(null);
     const markerRefs = useRef(new Map<string, { marker: GlMarker; dragging: boolean }>());
-    const callbacks = useRef({ onMarkerDragEnd, onMapClick, onMarkerClick });
+    const callbacks = useRef({ onMarkerDragEnd, onMapClick, onMarkerClick, onCenterChange });
     const [loaded, setLoaded] = useState(false);
     const unavailable = adapter.unavailable?.() ?? null;
 
     useEffect(() => {
-      callbacks.current = { onMarkerDragEnd, onMapClick, onMarkerClick };
+      callbacks.current = { onMarkerDragEnd, onMapClick, onMarkerClick, onCenterChange };
     });
 
     // Inicialización (una vez).
@@ -114,6 +116,18 @@ export function createGlGolfMap(adapter: GlAdapter) {
       map.addControl(adapter.createAttributionControl(compactAttribution), attributionPosition);
       if (showControls) map.addControl(adapter.createNavigationControl(), "top-right");
       map.on("click", (e) => callbacks.current.onMapClick?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
+      // Centro del mapa: como mucho una vez por cuadro mientras se arrastra.
+      let frame = 0;
+      const emitCenter = () => {
+        if (frame || !callbacks.current.onCenterChange) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          const c = map.getCenter();
+          callbacks.current.onCenterChange?.({ lat: c.lat, lng: c.lng });
+        });
+      };
+      map.on("move", emitCenter);
+      emitCenter();
       map.on("load", () => {
         map.addSource("golps-polygons", { type: "geojson", data: polygonsGeoJSON() });
         map.addSource("golps-lines", { type: "geojson", data: linesGeoJSON() });
@@ -139,6 +153,7 @@ export function createGlGolfMap(adapter: GlAdapter) {
       resizeObserver.observe(containerRef.current);
       const markerMap = markerRefs.current;
       return () => {
+        cancelAnimationFrame(frame);
         resizeObserver.disconnect();
         markerMap.forEach(({ marker }) => marker.remove());
         markerMap.clear();

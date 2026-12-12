@@ -168,7 +168,8 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-augusta-deep/80 to-transparent" aria-hidden />
 
       {/* Tocar cualquier parte libre del mapa abre el mapa completo */}
-      <button onClick={() => setOverlay("map")} aria-label={t("openMap")} className="absolute inset-0 z-[1]" tabIndex={-1} />
+      {/* (oculto para lectores de pantalla: "Ampliar" hace lo mismo) */}
+      <button onClick={() => setOverlay("map")} aria-hidden="true" tabIndex={-1} className="absolute inset-0 z-[1]" />
       <button
         onClick={() => setOverlay("map")}
         aria-label={t("openMap")}

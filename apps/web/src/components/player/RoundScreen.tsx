@@ -29,6 +29,7 @@ import { downloadRound } from "@/lib/player/remote";
 import { scheduleSync } from "@/lib/player/sync";
 import { useUnit } from "@/lib/player/useUnit";
 import { useWakeLock } from "@/lib/player/useWakeLock";
+import { TeeDot } from "@/lib/player/tees";
 import { HoleMiniMap } from "./HoleMiniMap";
 import { RoundMap } from "./RoundMap";
 import { Scorecard } from "./Scorecard";
@@ -125,6 +126,11 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           <IconChevronLeft width={26} height={26} />
         </NavButton>
         <div className="flex min-w-0 flex-1 items-baseline justify-center gap-2">
+          {round.tee ? (
+            <span className="self-center" title={t("teeLabel", { tee: t(`tees.${round.tee}`) })}>
+              <TeeDot tee={round.tee} />
+            </span>
+          ) : null}
           <h1 className="shrink-0 text-2xl font-black leading-none tracking-tight">
             {t("hole")} {holeNumber}
           </h1>

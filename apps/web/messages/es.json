@@ -201,7 +201,6 @@
     "yourRoundsCloud": "Guardadas en tu cuenta.",
     "pendingSync": "falta subir",
     "signIn": "Ingresar",
-    "signOut": "Salir",
     "signInPitch": "Ingresá para no perder tus rondas",
     "signInPitchDetail": "Se guardan en tu cuenta y las ves desde cualquier teléfono. Las que jugaste sin cuenta en este teléfono se suben solas.",
     "offlineHistory": "Sin conexión: se muestran solo las rondas de este teléfono.",
@@ -213,7 +212,19 @@
     "noRoundsYet": "Todavía no jugaste ninguna ronda.",
     "savedInAccount": "Guardada en tu cuenta",
     "savePending": "Se guarda en tu cuenta cuando haya conexión",
-    "saveSignIn": "Ingresá para guardar esta ronda en tu cuenta"
+    "saveSignIn": "Ingresá para guardar esta ronda en tu cuenta",
+    "setupTitle": "Configurá tu ronda",
+    "tee": "Tee de salida",
+    "tees": {
+      "black": "Negras",
+      "blue": "Azules",
+      "white": "Blancas",
+      "red": "Rojas"
+    },
+    "teeLabel": "Tees {tee}",
+    "begin": "Comenzar",
+    "signOutConfirm": "¿Cerrar sesión? Tus rondas quedan guardadas en tu cuenta.",
+    "signOutLink": "Cerrar sesión"
   },
   "parts": {
     "tee": "Tee",

@@ -41,7 +41,7 @@ export function MyRounds() {
   }, [session, tick]);
 
   const stats = items ? roundStats(items.map((i) => i.summary)) : null;
-  const next = encodeURIComponent("/me");
+  const next = encodeURIComponent("/");
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
@@ -53,11 +53,6 @@ export function MyRounds() {
           <h1 className="text-3xl font-black leading-tight">{t("myRounds")}</h1>
           {session ? <p className="truncate text-sm text-muted">{session.email}</p> : null}
         </div>
-        {session ? (
-          <form action="/auth/signout" method="post">
-            <button className="min-h-12 px-2 text-sm font-bold underline">{t("signOut")}</button>
-          </form>
-        ) : null}
       </header>
 
       {session === null ? (
@@ -105,6 +100,20 @@ export function MyRounds() {
       ) : (
         <HistoryList items={items} showCourse signedIn={!!session} />
       )}
+
+      {/* Cerrar sesión: discreto y al final, para no confundirlo con "salir de la pantalla". */}
+      {session ? (
+        <form
+          action="/auth/signout"
+          method="post"
+          className="mt-4 flex justify-center"
+          onSubmit={(e) => {
+            if (!confirm(t("signOutConfirm"))) e.preventDefault();
+          }}
+        >
+          <button className="min-h-11 px-3 text-sm font-medium text-muted underline">{t("signOutLink")}</button>
+        </form>
+      ) : null}
     </main>
   );
 }

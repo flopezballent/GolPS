@@ -20,11 +20,17 @@ export interface HoleScore {
 
 export type RoundStatus = "in_progress" | "finished";
 
+/** Tee de salida del jugador. */
+export const TEE_COLORS = ["black", "blue", "white", "red"] as const;
+export type TeeColor = (typeof TEE_COLORS)[number];
+
 export interface Round {
   /** UUID generado en el cliente: idempotente al sincronizar. */
   id: string;
   course: CourseSnapshot;
   startHole: number;
+  /** Tee desde el que juega (opcional: rondas anteriores no lo tienen). */
+  tee?: TeeColor;
   /** Orden de juego, p. ej. [10..18, 1..9] si se sale del 10. */
   holeOrder: number[];
   currentHole: number;
@@ -51,7 +57,7 @@ export function allowedStartHoles(holesCount: number): number[] {
   return holesCount === 18 ? [1, 10] : [1];
 }
 
-export function createRound(args: { id: string; course: CourseSnapshot; startHole?: number; now: number }): Round {
+export function createRound(args: { id: string; course: CourseSnapshot; startHole?: number; tee?: TeeColor; now: number }): Round {
   const startHole = args.startHole ?? 1;
   if (!allowedStartHoles(args.course.holesCount).includes(startHole)) {
     throw new Error(`No se puede salir del hoyo ${startHole} en una cancha de ${args.course.holesCount}`);
@@ -60,6 +66,7 @@ export function createRound(args: { id: string; course: CourseSnapshot; startHol
     id: args.id,
     course: args.course,
     startHole,
+    ...(args.tee ? { tee: args.tee } : {}),
     holeOrder: playOrder(args.course.holesCount, startHole),
     currentHole: startHole,
     scores: {},

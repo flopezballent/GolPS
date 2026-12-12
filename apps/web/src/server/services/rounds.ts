@@ -15,6 +15,7 @@ interface SummaryRow {
   id: string;
   course_id: string;
   course_name: string | null;
+  tee: RoundSummaryDto["tee"];
   status: RoundSummaryDto["status"];
   started_at: string;
   finished_at: string | null;
@@ -27,7 +28,7 @@ interface SummaryRow {
 export async function listMyRounds(db: SupabaseClient, q: { courseId?: string; limit: number }): Promise<RoundSummaryDto[]> {
   let query = db
     .from("my_rounds_v")
-    .select("id, course_id, course_name, status, started_at, finished_at, holes_played, strokes, putts, par_played")
+    .select("id, course_id, course_name, tee, status, started_at, finished_at, holes_played, strokes, putts, par_played")
     .order("started_at", { ascending: false })
     .limit(q.limit);
   if (q.courseId) query = query.eq("course_id", q.courseId);
@@ -37,6 +38,7 @@ export async function listMyRounds(db: SupabaseClient, q: { courseId?: string; l
     id: r.id,
     courseId: r.course_id,
     courseName: r.course_name,
+    tee: r.tee,
     status: r.status,
     startedAt: r.started_at,
     finishedAt: r.finished_at,
@@ -51,7 +53,7 @@ export async function getMyRound(db: SupabaseClient, id: string): Promise<RoundU
   const [roundRes, holesRes] = await Promise.all([
     db
       .from("rounds")
-      .select("id, course_id, course_name, start_hole, current_hole, status, started_at, finished_at, client_updated_at, updated_at")
+      .select("id, course_id, course_name, tee, start_hole, current_hole, status, started_at, finished_at, client_updated_at, updated_at")
       .eq("id", id)
       .maybeSingle(),
     db.from("round_holes").select("hole_number, par_snapshot, strokes, putts").eq("round_id", id).order("hole_number"),
@@ -60,13 +62,14 @@ export async function getMyRound(db: SupabaseClient, id: string): Promise<RoundU
   if (!roundRes.data) throw new ServiceError("Ronda no encontrada", "not_found");
   if (holesRes.error) throw fromPg(holesRes.error);
   const r = roundRes.data as {
-    id: string; course_id: string; course_name: string | null; start_hole: number; current_hole: number | null;
+    id: string; course_id: string; course_name: string | null; tee: RoundUploadDto["tee"]; start_hole: number; current_hole: number | null;
     status: string; started_at: string; finished_at: string | null; client_updated_at: string | null; updated_at: string;
   };
   return {
     id: r.id,
     course_id: r.course_id,
     course_name: r.course_name ?? "",
+    tee: r.tee,
     start_hole: r.start_hole,
     current_hole: r.current_hole ?? r.start_hole,
     status: r.status === "finished" ? "finished" : "in_progress",

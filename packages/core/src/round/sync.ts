@@ -1,4 +1,4 @@
-import type { CourseSnapshot, HoleScore, Round, RoundStatus } from "./round";
+import type { CourseSnapshot, HoleScore, Round, RoundStatus, TeeColor } from "./round";
 import { playOrder } from "./round";
 
 /** Ronda tal como viaja a la API (independiente del almacenamiento local). */
@@ -6,6 +6,7 @@ export interface RoundUpload {
   id: string;
   course_id: string;
   course_name: string;
+  tee: TeeColor | null;
   start_hole: number;
   current_hole: number;
   status: RoundStatus;
@@ -21,6 +22,7 @@ export function roundToUpload(round: Round): RoundUpload {
     id: round.id,
     course_id: round.course.id,
     course_name: round.course.name,
+    tee: round.tee ?? null,
     start_hole: round.startHole,
     current_hole: round.currentHole,
     status: round.status,
@@ -46,6 +48,7 @@ export function roundFromUpload(u: RoundUpload, course: CourseSnapshot): Round {
     id: u.id,
     course,
     startHole,
+    ...(u.tee ? { tee: u.tee } : {}),
     holeOrder: playOrder(course.holesCount, startHole),
     currentHole: u.current_hole || startHole,
     scores,

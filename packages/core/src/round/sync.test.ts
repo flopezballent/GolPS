@@ -12,7 +12,7 @@ const course: CourseSnapshot = {
 
 describe("ida y vuelta con la API", () => {
   it("roundToUpload → roundFromUpload conserva golpes, putts, estado y orden de juego", () => {
-    let r = createRound({ id: "r1", course, startHole: 10, now: Date.parse("2026-12-12T13:00:00Z") });
+    let r = createRound({ id: "r1", course, startHole: 10, tee: "blue", now: Date.parse("2026-12-12T13:00:00Z") });
     r = addStrokes(r, 10, 3, Date.parse("2026-12-12T13:05:00Z"));
     r = addPutts(r, 10, 2, Date.parse("2026-12-12T13:06:00Z"));
     r = goToHole(r, 11, Date.parse("2026-12-12T13:07:00Z"));
@@ -22,7 +22,9 @@ describe("ida y vuelta con la API", () => {
     expect(u.holes).toEqual([{ hole_number: 10, par: 4, strokes: 5, putts: 2 }]);
     expect(u.updated_at).toBe("2026-12-12T13:30:00.000Z");
 
+    expect(u.tee).toBe("blue");
     const back = roundFromUpload(u, course);
+    expect(back.tee).toBe("blue");
     expect(back.holeOrder[0]).toBe(10);
     expect(back.currentHole).toBe(11);
     expect(back.status).toBe("finished");

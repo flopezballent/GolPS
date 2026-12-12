@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { coursePar, finishRound, formatVsPar, getScore, holeOf, totals, type Round } from "@golps/core";
 import { IconChevronLeft } from "@/components/ui/Icons";
 import { setCurrentRoundId } from "@/lib/player/store";
+import { TeeDot } from "@/lib/player/tees";
 import { SyncStatus } from "./SyncStatus";
 
 /** Tarjeta de la ronda: golpes y putts por hoyo, ida/vuelta y total vs par. */
@@ -51,7 +52,13 @@ export function Scorecard({
         )}
         <div className="flex min-w-0 flex-1 items-baseline justify-center gap-2 pr-11">
           <h1 className="shrink-0 text-2xl font-black leading-none tracking-tight">{finished ? t("finished") : t("scorecard")}</h1>
-          <p className="truncate text-sm font-bold text-neutral-400">{round.course.name}</p>
+          <p className="flex min-w-0 items-center gap-1.5 truncate text-sm font-bold text-neutral-400">
+            {round.tee ? <TeeDot tee={round.tee} size={10} /> : null}
+            <span className="truncate">
+              {round.course.name}
+              {round.tee ? ` · ${t("teeLabel", { tee: t(`tees.${round.tee}`) })}` : ""}
+            </span>
+          </p>
         </div>
       </header>
 

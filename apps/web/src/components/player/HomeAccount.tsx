@@ -14,7 +14,7 @@ export function HomeAccount() {
       {t("myRounds")}
     </Link>
   ) : (
-    <Link href={`/login?next=${encodeURIComponent("/me")}`} className="flex min-h-14 items-center justify-center rounded-xl border-2 border-ink text-lg font-bold">
+    <Link href={`/login?next=${encodeURIComponent("/")}`} className="flex min-h-14 items-center justify-center rounded-xl border-2 border-ink text-lg font-bold">
       {t("signInToSave")}
     </Link>
   );

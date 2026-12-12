@@ -159,6 +159,8 @@
     "home": "Inicio",
     "notFound": "No encontramos esta ronda en este dispositivo.",
     "holesPlayed": "{count, plural, one {# hoyo jugado} other {# hoyos jugados}}",
-    "back": "Volver"
+    "back": "Volver",
+    "farTitle": "Estás lejos del hoyo {hole}",
+    "farHelp": "Las distancias aparecen cuando estés en la cancha."
   }
 }

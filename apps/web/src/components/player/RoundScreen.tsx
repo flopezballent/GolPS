@@ -130,6 +130,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
 
       {/* ── Distancias ── */}
       <Distances
+        holeNumber={holeNumber}
         unit={unit}
         fix={fix}
         geoError={geoError}
@@ -217,7 +218,11 @@ function NavButton({
 
 const fmt = (m: number | null, unit: DistanceUnit) => (m == null ? "—" : String(Math.round(metersTo(m, unit))));
 
+/** Más allá de esto (en la unidad elegida) el jugador no está jugando este hoyo. */
+const FAR_THRESHOLD = 999;
+
 function Distances({
+  holeNumber,
   unit,
   fix,
   geoError,
@@ -225,6 +230,7 @@ function Distances({
   center,
   back,
 }: {
+  holeNumber: number;
   unit: DistanceUnit;
   fix: GeoFix | null;
   geoError: LocationError | null;
@@ -251,12 +257,36 @@ function Distances({
     );
   }
 
+  const gpsPill = (
+    <span className={`rounded-full px-3 py-1 text-sm font-bold ${level ? levelClass[level] : ""}`}>
+      {t("distances.accuracy", { accuracy: Math.round(fix.accuracyM) })}
+    </span>
+  );
+
+  // Lejos del hoyo (en casa, en el estacionamiento, en otro hoyo): números gigantes no sirven.
+  const ref = center ?? front ?? back;
+  if (ref != null && metersTo(ref, unit) > FAR_THRESHOLD) {
+    const km = (ref / 1000).toLocaleString("es-AR", { maximumFractionDigits: ref < 10_000 ? 1 : 0 });
+    return (
+      <section className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center" aria-live="polite">
+        <p className="text-lg font-bold uppercase tracking-wide text-neutral-400">{t("player.farTitle", { hole: holeNumber })}</p>
+        <p className="text-6xl font-black tabular">{t("player.km", { distance: km })}</p>
+        <p className="text-neutral-400">{t("player.farHelp")}</p>
+        {gpsPill}
+      </section>
+    );
+  }
+
+  // Tamaño según la cantidad de dígitos: nunca se corta (p. ej. 1000+ en metros/yardas).
+  const bigSize = (v: string) => (v.length <= 3 ? "text-[min(32vw,17dvh)]" : "text-[min(23vw,13dvh)]");
+  const smallSize = (v: string) => (v.length <= 3 ? "text-[min(15vw,8dvh)]" : "text-[min(12vw,7dvh)]");
+
   const row = (label: string, value: string, big = false) => (
-    <div className={`flex items-baseline justify-between gap-3 ${big ? "" : "opacity-95"}`}>
+    <div className={`flex min-w-0 items-baseline justify-between gap-3 ${big ? "" : "opacity-95"}`}>
       <span className={`font-bold uppercase tracking-wide text-neutral-400 ${big ? "text-xl" : "text-lg"}`}>{label}</span>
       <span className="flex items-baseline">
         <span
-          className={`font-black leading-none tabular ${big ? "text-[min(32vw,17dvh)]" : "text-[min(15vw,8dvh)]"}`}
+          className={`font-black leading-none tabular ${big ? bigSize(value) : smallSize(value)}`}
         >
           {value}
         </span>
@@ -270,11 +300,7 @@ function Distances({
       {row(t("distances.back"), fmt(back, unit))}
       <div className="border-y border-neutral-800 py-1">{row(t("distances.center"), fmt(center, unit), true)}</div>
       {row(t("distances.front"), fmt(front, unit))}
-      <div className="mt-1 flex justify-end">
-        <span className={`rounded-full px-3 py-1 text-sm font-bold ${level ? levelClass[level] : ""}`}>
-          {t("distances.accuracy", { accuracy: Math.round(fix.accuracyM) })}
-        </span>
-      </div>
+      <div className="mt-1 flex justify-end">{gpsPill}</div>
     </section>
   );
 }

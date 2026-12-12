@@ -193,7 +193,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         >
           <span className="text-lg leading-tight">{t("card")}</span>
           <span className="text-sm font-bold text-neutral-600 tabular">
-            {tot.holesPlayed > 0 ? `${tot.strokes} · ${formatVsPar(tot.vsPar)}` : "—"}
+            {tot.holesPlayed > 0 ? `${tot.strokes} (${formatVsPar(tot.vsPar)})` : "—"}
           </span>
         </button>
         <button

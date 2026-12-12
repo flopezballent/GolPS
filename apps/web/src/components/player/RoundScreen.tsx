@@ -22,7 +22,7 @@ import {
   type LocationError,
   type Round,
 } from "@golps/core";
-import { IconChevronLeft, IconChevronRight } from "@/components/ui/Icons";
+import { IconChevronLeft, IconChevronRight, IconFit } from "@/components/ui/Icons";
 import { useLocation } from "@/lib/location/useLocation";
 import { loadRound, saveRound } from "@/lib/player/store";
 import { useUnit } from "@/lib/player/useUnit";
@@ -145,6 +145,16 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       {/* ── Mapa fijo (izquierda) + distancias (derecha), fundidos ── */}
       <section className="relative min-h-0 flex-1 overflow-hidden">
         <HoleMiniMap tee={tee} green={green} fix={fix} distances={gd} className="absolute inset-y-0 left-0 w-[64%]" />
+        {/* El minimapa es fijo: tocarlo abre el mapa a pantalla completa. */}
+        <button
+          onClick={() => setOverlay("map")}
+          aria-label={t("openMap")}
+          className="absolute inset-y-0 left-0 z-[5] w-[58%] active:bg-white/5"
+        >
+          <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white/90">
+            <IconFit width={13} height={13} /> {t("expandMap")}
+          </span>
+        </button>
         <div
           className="pointer-events-none absolute inset-y-0 left-[30%] w-[36%] bg-gradient-to-r from-transparent via-black/70 via-60% to-black to-90%"
           aria-hidden
@@ -155,13 +165,13 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           <button
             onClick={() => setSim(null)}
             aria-label={`${t("simBadge")} · ${t("simExit")}`}
-            className="absolute right-2 top-2 z-10 flex min-h-8 items-center gap-1 rounded-full bg-amber-400 px-3 text-[11px] font-black uppercase tracking-wide text-black shadow-lg"
+            className="absolute right-2 top-2 z-10 flex min-h-10 items-center gap-1 rounded-full bg-amber-400 px-3 text-[11px] font-black uppercase tracking-wide text-black shadow-lg"
           >
             {t("simBadge")} <span aria-hidden>✕</span>
           </button>
         ) : null}
         <Distances
-          className={`absolute inset-y-0 right-0 w-[50%] ${sim ? "pt-10" : ""}`}
+          className={`absolute inset-y-0 right-0 w-[50%] ${sim ? "pt-12" : ""}`}
           holeNumber={holeNumber}
           onSimulate={tee || greenCenter ? () => setSim(tee ?? greenCenter) : undefined}
           unit={unit}
@@ -194,22 +204,16 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         />
       </section>
 
-      {/* ── Tarjeta y mapa ── */}
-      <nav className="grid grid-cols-2 gap-2 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+      {/* ── Tarjeta ── */}
+      <nav className="px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
         <button
           onClick={() => setOverlay("card")}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white text-base font-black text-ink active:bg-neutral-200"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white text-base font-black text-ink active:bg-neutral-200"
         >
           {t("card")}
           <span className="text-sm font-bold text-neutral-500 tabular">
             {tot.holesPlayed > 0 ? `${tot.strokes} (${formatVsPar(tot.vsPar)})` : ""}
           </span>
-        </button>
-        <button
-          onClick={() => setOverlay("map")}
-          className="min-h-12 rounded-xl border-2 border-neutral-600 text-base font-black active:bg-neutral-800"
-        >
-          {t("map")}
         </button>
       </nav>
 
@@ -221,6 +225,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           fix={fix}
           unit={unit}
           holeNumber={holeNumber}
+          par={hole?.par ?? null}
           onMovePlayer={sim ? setSim : undefined}
           onClose={() => setOverlay("none")}
         />

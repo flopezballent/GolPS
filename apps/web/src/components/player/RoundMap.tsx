@@ -13,6 +13,7 @@ import {
   type LatLng,
 } from "@golps/core";
 import { GolfMap, type MapCircle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
+import { IconChevronLeft } from "@/components/ui/Icons";
 
 /** Mapa satelital del hoyo con la posición del jugador (a pantalla completa, tee abajo y green arriba). */
 export function RoundMap({
@@ -22,6 +23,7 @@ export function RoundMap({
   fix,
   unit,
   holeNumber,
+  par,
   onClose,
   onMovePlayer,
 }: {
@@ -32,6 +34,7 @@ export function RoundMap({
   fix: GeoFix | null;
   unit: DistanceUnit;
   holeNumber: number;
+  par: number | null;
   onClose: () => void;
   /** Modo prueba: tocar el mapa o arrastrar el punto azul mueve al jugador. */
   onMovePlayer?: (p: LatLng) => void;
@@ -78,18 +81,20 @@ export function RoundMap({
   const approach = player && centroid && green ? haversineMeters(player, centroid) < 200 : false;
   const fitPoints = approach && player && green ? [...green, player] : playerNear && player ? [...holePoints, player] : holePoints;
   const center = centroid ?? player ?? tee ?? { lat: -38.4, lng: -63.6 };
-  const centerDistance = distances?.center.distanceM ?? null;
+  const fmt = (m: number | null | undefined) => (m == null || !playerNear ? "—" : String(Math.round(metersTo(m, unit))));
+  const unitLabel = unit === "yd" ? t("common.yards") : t("common.meters");
 
   return (
-    <div className="fixed inset-0 z-40 bg-black">
+    <div className="fixed inset-0 z-40 bg-black text-white">
       <GolfMap
         className="absolute inset-0"
         showControls={false}
+        compactAttribution
         initialCenter={center}
         initialZoom={17}
         initialFit={fitPoints.length >= 2 ? fitPoints : undefined}
         initialBearing={bearing}
-        fitPadding={{ top: 170, bottom: 70, left: 50, right: 50 }}
+        fitPadding={{ top: 110, bottom: onMovePlayer ? 70 : 50, left: 40, right: 40 }}
         markers={markers}
         polygons={polygons}
         lines={lines}
@@ -97,28 +102,47 @@ export function RoundMap({
         onMapClick={onMovePlayer}
         onMarkerDragEnd={onMovePlayer ? (id, p) => id === "player" && onMovePlayer(p) : undefined}
       />
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <div className="flex items-start justify-between gap-2">
+
+      {/* Fundido superior para que el encabezado se lea sobre cualquier imagen */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/80 to-transparent" aria-hidden />
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        {/* ── Encabezado compacto: ‹ Hoyo N · Par │ distancias ── */}
+        <div className="flex items-start gap-2">
           <button
             onClick={onClose}
-            className="pointer-events-auto min-h-14 rounded-2xl bg-white px-5 text-lg font-black text-ink shadow-lg"
+            aria-label={t("player.closeMap")}
+            className="pointer-events-auto flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-900/90 active:bg-neutral-700"
           >
-            ✕ {t("player.closeMap")}
+            <IconChevronLeft width={26} height={26} />
           </button>
-          <div className="rounded-2xl bg-black/85 px-4 py-2 text-right text-white shadow-lg">
-            <div className="text-xs font-bold uppercase text-neutral-400">
-              {t("player.hole")} {holeNumber} · {t("distances.center")}
-            </div>
-            <div className="text-4xl font-black leading-none tabular">
-              {centerDistance == null || !playerNear ? "—" : Math.round(metersTo(centerDistance, unit))}
-              <span className="ml-1 text-base text-neutral-400">{unit === "yd" ? t("common.yards") : t("common.meters")}</span>
-            </div>
+          <div className="flex min-w-0 flex-1 items-baseline gap-2 pt-2">
+            <h1 className="shrink-0 text-2xl font-black leading-none tracking-tight">
+              {t("player.hole")} {holeNumber}
+            </h1>
+            {par ? <span className="truncate text-sm font-bold text-neutral-300">{t("player.par")} {par}</span> : null}
+          </div>
+          <div className="flex shrink-0 flex-col items-end rounded-xl bg-black/75 px-3 py-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200">{t("distances.center")}</span>
+            <span className="text-3xl font-black leading-none text-amber-300 tabular">
+              {fmt(distances?.center.distanceM)}
+              <span className="ml-1 text-xs text-amber-200/80">{unitLabel}</span>
+            </span>
+            <span className="mt-0.5 text-[11px] font-bold text-neutral-300 tabular">
+              {t("distances.back").charAt(0)} {fmt(distances?.back.distanceM)} · {t("distances.front").charAt(0)} {fmt(distances?.front.distanceM)}
+            </span>
           </div>
         </div>
-        {onMovePlayer ? (
-          <span className="self-center rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-black shadow-lg">{t("player.simMapHint")}</span>
-        ) : null}
       </div>
+
+      {/* Ayuda del modo prueba abajo: arriba siempre está el green. */}
+      {onMovePlayer ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-14 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <span className="rounded-full bg-amber-400 px-3 py-1.5 text-center text-[11px] font-black uppercase tracking-wide text-black shadow-lg">
+            {t("player.simMapHint")}
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

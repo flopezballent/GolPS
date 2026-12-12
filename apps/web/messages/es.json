@@ -176,7 +176,9 @@
     "simBadge": "Modo prueba",
     "simExit": "tocá para salir",
     "simMapHint": "Modo prueba: tocá el mapa para moverte",
-    "strokesHint": "incluye putts"
+    "strokesHint": "incluye putts",
+    "openMap": "Abrir el mapa del hoyo",
+    "expandMap": "Ampliar"
   },
   "parts": {
     "tee": "Tee",

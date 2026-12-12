@@ -6,7 +6,7 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   // Cache Components queda desactivado por ahora: casi toda la app es autenticada/dinámica.
   // Se puede activar más adelante para las páginas públicas del jugador.
-  transpilePackages: ["@golps/core"],
+  transpilePackages: ["@golps/core", "@golps/contracts"],
   turbopack: {
     rules: {
       "*.css": {

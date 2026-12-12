@@ -3,7 +3,7 @@
 GPS de golf como PWA. Las canchas se suman a la plataforma y los jugadores la usan gratis para ver
 distancias a la entrada, centro y fondo del green desde su posición, y anotar golpes.
 
-> Estado: **Fase 1** — setup, esquema, auth y panel del club con edición de puntos en el mapa.
+> Estado: **Fase 2** — flujo del jugador (canchas cercanas, distancias en vivo, golpes y tarjeta) y API REST pública.
 
 ## Estructura
 
@@ -17,7 +17,8 @@ apps/web/                 Next.js 16 (App Router) + Tailwind 4 + next-intl
   src/server/             Auth helpers, servicios de datos (RLS) y errores
   messages/es.json        Textos (i18n)
 packages/core/            Lógica pura sin UI: haversine, unidades, promedio GPS, completitud
-                          de hoyos. Reutilizable en React Native y relojes.
+                          de hoyos, modelo de ronda. Reutilizable en React Native y relojes.
+packages/contracts/       Esquemas zod de la API REST → tipos compartidos + documento OpenAPI
 supabase/
   migrations/             Esquema, RLS, vistas y funciones (fuente de verdad de la base)
   seed.sql                Cancha de ejemplo: El Valle de Tandil (18 hoyos)
@@ -127,13 +128,34 @@ pnpm dev          # http://localhost:3000
 Para probar el GPS desde el celular hace falta HTTPS: `pnpm --filter web exec next dev --experimental-https`
 o un túnel (ngrok / cloudflared).
 
+## API REST
+
+Pública y documentada: **`/api/docs`** (Scalar) y el documento OpenAPI en **`/api/v1/openapi.json`**.
+Los contratos viven en `packages/contracts` (zod), así la app móvil y los relojes usan los mismos tipos.
+
+| Endpoint | Descripción |
+|---|---|
+| `GET /api/v1/courses?lat=&lng=&q=&limit=` | Canchas activas ordenadas por cercanía y/o filtradas por nombre |
+| `GET /api/v1/courses/{courseId}` | Cancha con sus hoyos y puntos (tee, entrada, centro, fondo) |
+
+Autenticación opcional con `Authorization: Bearer <access_token de Supabase>` (apps nativas) o la
+cookie de sesión (web). Todas las consultas pasan por RLS.
+
+## Flujo del jugador
+
+`/` → **Jugar** → `/play` (canchas cercanas / búsqueda) → `/play/{courseId}` (salida del 1 o del 10,
+unidades) → `/round/{roundId}` (distancias en vivo, golpes, putts, mapa, tarjeta).
+
+La ronda se guarda en el dispositivo (IndexedDB) junto con los datos de la cancha, así las distancias
+funcionan sin señal una vez empezada. Sincronización con la cuenta: fase 3.
+
 ## Scripts
 
 | Comando | Qué hace |
 |---|---|
 | `pnpm dev` | App web en modo desarrollo |
 | `pnpm build` | Build de producción |
-| `pnpm test` | Tests unitarios (`packages/core`, Vitest) |
+| `pnpm test` | Tests unitarios (`packages/core` y `packages/contracts`, Vitest) |
 | `pnpm typecheck` | TypeScript en todo el monorepo |
 | `pnpm lint` | ESLint (incluye la regla que aísla el proveedor de mapas) |
 | `pnpm db:push` | Aplica migraciones al proyecto vinculado |
@@ -156,6 +178,6 @@ editor de hoyos.
 ## Roadmap
 
 1. ✅ Setup + esquema + auth + panel admin con edición de puntos en el mapa
-2. Flujo del jugador: canchas cercanas, pantalla de hoyo con distancias, anotación de golpes, API REST + OpenAPI
+2. ✅ Flujo del jugador: canchas cercanas, pantalla de hoyo con distancias, anotación de golpes, API REST + OpenAPI
 3. Marcado in situ ("Marcar aquí"), auto-detección de hoyo, modo offline, historial
 4. Registro de clubes, panel de superadmin (pagos más adelante)

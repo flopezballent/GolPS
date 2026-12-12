@@ -1,0 +1,169 @@
+import type { Hole, HolePoints } from "../types";
+
+/** Snapshot de la cancha guardado dentro de la ronda: permite jugar sin conexión. */
+export interface CourseSnapshot {
+  id: string;
+  name: string;
+  clubName: string | null;
+  holesCount: 9 | 18;
+  holes: Hole[];
+}
+
+export interface HoleScore {
+  holeNumber: number;
+  /** Par al momento de jugar (si el club lo cambia después, el historial no se altera). */
+  par: number;
+  strokes: number;
+  putts: number;
+  updatedAt: number;
+}
+
+export type RoundStatus = "in_progress" | "finished";
+
+export interface Round {
+  /** UUID generado en el cliente: idempotente al sincronizar. */
+  id: string;
+  course: CourseSnapshot;
+  startHole: number;
+  /** Orden de juego, p. ej. [10..18, 1..9] si se sale del 10. */
+  holeOrder: number[];
+  currentHole: number;
+  scores: Record<number, HoleScore>;
+  status: RoundStatus;
+  startedAt: number;
+  finishedAt: number | null;
+  updatedAt: number;
+}
+
+export const MAX_STROKES = 30;
+
+/** Orden de juego según la cantidad de hoyos y el hoyo de salida. */
+export function playOrder(holesCount: number, startHole: number): number[] {
+  if (!Number.isInteger(holesCount) || holesCount < 1) throw new Error(`holesCount inválido: ${holesCount}`);
+  if (!Number.isInteger(startHole) || startHole < 1 || startHole > holesCount) {
+    throw new Error(`Hoyo de salida inválido: ${startHole}`);
+  }
+  return Array.from({ length: holesCount }, (_, i) => ((startHole - 1 + i) % holesCount) + 1);
+}
+
+/** Hoyos de salida permitidos: el 1 siempre; el 10 en canchas de 18. */
+export function allowedStartHoles(holesCount: number): number[] {
+  return holesCount === 18 ? [1, 10] : [1];
+}
+
+export function createRound(args: { id: string; course: CourseSnapshot; startHole?: number; now: number }): Round {
+  const startHole = args.startHole ?? 1;
+  if (!allowedStartHoles(args.course.holesCount).includes(startHole)) {
+    throw new Error(`No se puede salir del hoyo ${startHole} en una cancha de ${args.course.holesCount}`);
+  }
+  return {
+    id: args.id,
+    course: args.course,
+    startHole,
+    holeOrder: playOrder(args.course.holesCount, startHole),
+    currentHole: startHole,
+    scores: {},
+    status: "in_progress",
+    startedAt: args.now,
+    finishedAt: null,
+    updatedAt: args.now,
+  };
+}
+
+export function holeOf(round: Round, holeNumber: number): Hole | undefined {
+  return round.course.holes.find((h) => h.number === holeNumber);
+}
+
+export function pointsOf(round: Round, holeNumber: number): HolePoints {
+  return holeOf(round, holeNumber)?.points ?? {};
+}
+
+function scoreOf(round: Round, holeNumber: number): HoleScore {
+  return (
+    round.scores[holeNumber] ?? {
+      holeNumber,
+      par: holeOf(round, holeNumber)?.par ?? 4,
+      strokes: 0,
+      putts: 0,
+      updatedAt: 0,
+    }
+  );
+}
+
+function withScore(round: Round, s: HoleScore, now: number): Round {
+  return { ...round, scores: { ...round.scores, [s.holeNumber]: { ...s, updatedAt: now } }, updatedAt: now };
+}
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+/** Suma/resta golpes. Los putts nunca superan a los golpes. */
+export function addStrokes(round: Round, holeNumber: number, delta: number, now: number): Round {
+  const s = scoreOf(round, holeNumber);
+  const strokes = clamp(s.strokes + delta, 0, MAX_STROKES);
+  return withScore(round, { ...s, strokes, putts: Math.min(s.putts, strokes) }, now);
+}
+
+/** Suma/resta putts. Si un putt supera los golpes, los golpes suben con él. */
+export function addPutts(round: Round, holeNumber: number, delta: number, now: number): Round {
+  const s = scoreOf(round, holeNumber);
+  const putts = clamp(s.putts + delta, 0, MAX_STROKES);
+  return withScore(round, { ...s, putts, strokes: Math.max(s.strokes, putts) }, now);
+}
+
+export function getScore(round: Round, holeNumber: number): HoleScore {
+  return scoreOf(round, holeNumber);
+}
+
+export function isHoleScored(round: Round, holeNumber: number): boolean {
+  return (round.scores[holeNumber]?.strokes ?? 0) > 0;
+}
+
+/** Hoyo siguiente/anterior en el orden de juego (null en los extremos). */
+export function adjacentHole(round: Round, holeNumber: number, dir: 1 | -1): number | null {
+  const i = round.holeOrder.indexOf(holeNumber);
+  if (i < 0) return null;
+  return round.holeOrder[i + dir] ?? null;
+}
+
+export function goToHole(round: Round, holeNumber: number, now: number): Round {
+  if (!round.holeOrder.includes(holeNumber)) return round;
+  return { ...round, currentHole: holeNumber, updatedAt: now };
+}
+
+export function finishRound(round: Round, now: number): Round {
+  return { ...round, status: "finished", finishedAt: now, updatedAt: now };
+}
+
+export interface Totals {
+  strokes: number;
+  putts: number;
+  /** Par de los hoyos jugados (con golpes anotados). */
+  parPlayed: number;
+  /** Golpes − par de los hoyos jugados. */
+  vsPar: number;
+  holesPlayed: number;
+}
+
+export function totals(round: Round, holeNumbers: number[] = round.holeOrder): Totals {
+  let strokes = 0, putts = 0, parPlayed = 0, holesPlayed = 0;
+  for (const n of holeNumbers) {
+    const s = round.scores[n];
+    if (!s || s.strokes <= 0) continue;
+    strokes += s.strokes;
+    putts += s.putts;
+    parPlayed += s.par;
+    holesPlayed += 1;
+  }
+  return { strokes, putts, parPlayed, vsPar: strokes - parPlayed, holesPlayed };
+}
+
+/** Par total de la cancha (o de los hoyos indicados). */
+export function coursePar(round: Round, holeNumbers: number[] = round.holeOrder): number {
+  return holeNumbers.reduce((acc, n) => acc + (holeOf(round, n)?.par ?? 0), 0);
+}
+
+/** "E" (even), "+3", "−2" (signo menos tipográfico). */
+export function formatVsPar(vsPar: number): string {
+  if (vsPar === 0) return "E";
+  return vsPar > 0 ? `+${vsPar}` : `−${Math.abs(vsPar)}`;
+}

@@ -1,0 +1,317 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import {
+  accuracyLevel,
+  addPutts,
+  addStrokes,
+  adjacentHole,
+  formatVsPar,
+  getScore,
+  goToHole,
+  haversineMeters,
+  holeOf,
+  metersTo,
+  totals,
+  type DistanceUnit,
+  type GeoFix,
+  type HolePointKind,
+  type LocationError,
+  type Round,
+} from "@golps/core";
+import { IconChevronLeft, IconChevronRight } from "@/components/ui/Icons";
+import { useLocation } from "@/lib/location/useLocation";
+import { loadRound, saveRound } from "@/lib/player/store";
+import { useUnit } from "@/lib/player/useUnit";
+import { useWakeLock } from "@/lib/player/useWakeLock";
+import { RoundMap } from "./RoundMap";
+import { Scorecard } from "./Scorecard";
+
+type Overlay = "none" | "map" | "card";
+
+export function RoundScreen({ roundId }: { roundId: string }) {
+  const t = useTranslations("player");
+  const [round, setRound] = useState<Round | null | undefined>(undefined);
+  const [overlay, setOverlay] = useState<Overlay>("none");
+  const [unit] = useUnit();
+  const { fix, error: geoError } = useLocation(round?.status === "in_progress");
+  useWakeLock(round?.status === "in_progress");
+
+  useEffect(() => {
+    let alive = true;
+    loadRound(roundId).then((r) => alive && setRound(r ?? null));
+    return () => {
+      alive = false;
+    };
+  }, [roundId]);
+
+  /** Aplica un cambio a la ronda y lo persiste en el dispositivo. */
+  function update(fn: (r: Round, now: number) => Round) {
+    if (!round) return;
+    const next = fn(round, Date.now());
+    setRound(next);
+    void saveRound(next);
+  }
+
+  if (round === undefined) return <div className="fixed inset-0 bg-black" aria-busy />;
+  if (round === null) {
+    return (
+      <main className="mx-auto flex max-w-md flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-xl font-bold">{t("notFound")}</p>
+        <Link href="/play" className="min-h-14 rounded-xl bg-brand px-6 py-4 text-lg font-bold text-white">
+          {t("newRound")}
+        </Link>
+      </main>
+    );
+  }
+
+  if (round.status === "finished" || overlay === "card") {
+    return (
+      <Scorecard
+        round={round}
+        onClose={round.status === "finished" ? undefined : () => setOverlay("none")}
+        onGoToHole={(n) => {
+          update((r, now) => goToHole(r, n, now));
+          setOverlay("none");
+        }}
+        onFinish={(r) => {
+          setRound(r);
+          void saveRound(r);
+        }}
+      />
+    );
+  }
+
+  const holeNumber = round.currentHole;
+  const hole = holeOf(round, holeNumber);
+  const points = hole?.points ?? {};
+  const prev = adjacentHole(round, holeNumber, -1);
+  const next = adjacentHole(round, holeNumber, 1);
+  const index = round.holeOrder.indexOf(holeNumber) + 1;
+  const score = getScore(round, holeNumber);
+  const tot = totals(round);
+  const dist = (k: HolePointKind) => (fix && points[k] ? haversineMeters(fix, points[k]!) : null);
+
+  return (
+    <div className="fixed inset-0 flex flex-col bg-black text-white">
+      {/* ── Encabezado: hoyo + navegación ── */}
+      <header className="flex items-center gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <NavButton
+          label={t("hole") + " " + (prev ?? "")}
+          disabled={prev == null}
+          onClick={() => prev != null && update((r, now) => goToHole(r, prev, now))}
+        >
+          <IconChevronLeft width={36} height={36} />
+        </NavButton>
+        <div className="flex min-w-0 flex-1 flex-col items-center">
+          <h1 className="text-4xl font-black leading-none tracking-tight">
+            {t("hole").toUpperCase()} {holeNumber}
+          </h1>
+          <p className="mt-1 text-base font-bold text-neutral-300">
+            {t("par")} {hole?.par ?? "—"}
+            {hole?.handicap ? ` · Hcp ${hole.handicap}` : ""}
+            <span className="font-medium text-neutral-500"> · {t("holeOf", { index, total: round.holeOrder.length })}</span>
+          </p>
+        </div>
+        {next != null ? (
+          <NavButton label={t("hole") + " " + next} onClick={() => update((r, now) => goToHole(r, next, now))}>
+            <IconChevronRight width={36} height={36} />
+          </NavButton>
+        ) : (
+          <NavButton label={t("card")} onClick={() => setOverlay("card")}>
+            <span className="text-2xl" aria-hidden>
+              🏁
+            </span>
+          </NavButton>
+        )}
+      </header>
+
+      {/* ── Distancias ── */}
+      <Distances
+        unit={unit}
+        fix={fix}
+        geoError={geoError}
+        front={dist("green_front")}
+        center={dist("green_center")}
+        back={dist("green_back")}
+      />
+
+      {/* ── Golpes y putts ── */}
+      <section className="flex flex-col gap-2 px-3">
+        <Counter
+          label={t("strokes")}
+          value={score.strokes}
+          big
+          onMinus={() => update((r, now) => addStrokes(r, holeNumber, -1, now))}
+          onPlus={() => update((r, now) => addStrokes(r, holeNumber, 1, now))}
+          minusLabel={t("lessStroke")}
+          plusLabel={t("moreStroke")}
+        />
+        <Counter
+          label={t("putts")}
+          value={score.putts}
+          onMinus={() => update((r, now) => addPutts(r, holeNumber, -1, now))}
+          onPlus={() => update((r, now) => addPutts(r, holeNumber, 1, now))}
+          minusLabel={t("lessPutt")}
+          plusLabel={t("morePutt")}
+        />
+      </section>
+
+      {/* ── Tarjeta y mapa ── */}
+      <nav className="grid grid-cols-2 gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+        <button
+          onClick={() => setOverlay("card")}
+          className="flex min-h-16 flex-col items-center justify-center rounded-2xl bg-white font-black text-ink active:bg-neutral-200"
+        >
+          <span className="text-lg leading-tight">{t("card")}</span>
+          <span className="text-sm font-bold text-neutral-600 tabular">
+            {tot.holesPlayed > 0 ? `${tot.strokes} · ${formatVsPar(tot.vsPar)}` : "—"}
+          </span>
+        </button>
+        <button
+          onClick={() => setOverlay("map")}
+          className="min-h-16 rounded-2xl border-2 border-white text-lg font-black active:bg-neutral-800"
+        >
+          🗺 {t("map")}
+        </button>
+      </nav>
+
+      {overlay === "map" ? (
+        <RoundMap
+          points={points}
+          fix={fix}
+          unit={unit}
+          centerDistance={dist("green_center")}
+          holeNumber={holeNumber}
+          onClose={() => setOverlay("none")}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function NavButton({
+  children,
+  label,
+  onClick,
+  disabled,
+}: {
+  children: React.ReactNode;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className="flex size-16 shrink-0 items-center justify-center rounded-2xl border-2 border-white text-white active:bg-neutral-800 disabled:opacity-20"
+    >
+      {children}
+    </button>
+  );
+}
+
+const fmt = (m: number | null, unit: DistanceUnit) => (m == null ? "—" : String(Math.round(metersTo(m, unit))));
+
+function Distances({
+  unit,
+  fix,
+  geoError,
+  front,
+  center,
+  back,
+}: {
+  unit: DistanceUnit;
+  fix: GeoFix | null;
+  geoError: LocationError | null;
+  front: number | null;
+  center: number | null;
+  back: number | null;
+}) {
+  const t = useTranslations();
+  const unitLabel = unit === "yd" ? t("common.yards") : t("common.meters");
+  const level = fix ? accuracyLevel(fix.accuracyM) : null;
+  const levelClass = { good: "bg-brand text-white", fair: "bg-amber-400 text-black", poor: "bg-danger text-white" };
+
+  // Sin GPS: mensaje claro en lugar de números.
+  if (!fix) {
+    const denied = geoError?.code === "permission_denied";
+    return (
+      <section className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+        {!geoError ? <span className="size-10 animate-spin rounded-full border-4 border-neutral-600 border-t-white" aria-hidden /> : null}
+        <p className="text-2xl font-bold">
+          {denied ? t("player.gpsDenied") : geoError ? t("player.gpsUnavailable") : t("player.waitingGps")}
+        </p>
+        {denied ? <p className="text-neutral-400">{t("player.gpsDeniedHelp")}</p> : null}
+      </section>
+    );
+  }
+
+  const row = (label: string, value: string, big = false) => (
+    <div className={`flex items-baseline justify-between gap-3 ${big ? "" : "opacity-95"}`}>
+      <span className={`font-bold uppercase tracking-wide text-neutral-400 ${big ? "text-xl" : "text-lg"}`}>{label}</span>
+      <span className="flex items-baseline">
+        <span
+          className={`font-black leading-none tabular ${big ? "text-[min(32vw,17dvh)]" : "text-[min(15vw,8dvh)]"}`}
+        >
+          {value}
+        </span>
+        <span className="ml-1 text-lg font-bold text-neutral-500">{unitLabel}</span>
+      </span>
+    </div>
+  );
+
+  return (
+    <section className="flex flex-1 flex-col justify-center gap-1 px-4" aria-live="polite">
+      {row(t("distances.back"), fmt(back, unit))}
+      <div className="border-y border-neutral-800 py-1">{row(t("distances.center"), fmt(center, unit), true)}</div>
+      {row(t("distances.front"), fmt(front, unit))}
+      <div className="mt-1 flex justify-end">
+        <span className={`rounded-full px-3 py-1 text-sm font-bold ${level ? levelClass[level] : ""}`}>
+          {t("distances.accuracy", { accuracy: Math.round(fix.accuracyM) })}
+        </span>
+      </div>
+    </section>
+  );
+}
+
+function Counter({
+  label,
+  value,
+  big = false,
+  onMinus,
+  onPlus,
+  minusLabel,
+  plusLabel,
+}: {
+  label: string;
+  value: number;
+  big?: boolean;
+  onMinus: () => void;
+  onPlus: () => void;
+  minusLabel: string;
+  plusLabel: string;
+}) {
+  const btn = `flex shrink-0 items-center justify-center rounded-2xl font-black active:scale-95 transition-transform ${big ? "h-16 w-20 text-4xl" : "h-14 w-16 text-3xl"}`;
+  return (
+    <div className="flex items-center gap-2 rounded-2xl bg-neutral-900 p-2">
+      <span className={`flex-1 pl-2 font-bold uppercase tracking-wide text-neutral-300 ${big ? "text-xl" : "text-lg"}`}>{label}</span>
+      <button onClick={onMinus} disabled={value === 0} aria-label={minusLabel} className={`${btn} bg-neutral-700 text-white disabled:opacity-30`}>
+        −
+      </button>
+      <span
+        className={`w-14 text-center font-black tabular ${big ? "text-5xl" : "text-4xl"} ${value === 0 ? "text-neutral-600" : ""}`}
+        aria-live="polite"
+      >
+        {value}
+      </span>
+      <button onClick={onPlus} aria-label={plusLabel} className={`${btn} bg-white text-ink`}>
+        +
+      </button>
+    </div>
+  );
+}

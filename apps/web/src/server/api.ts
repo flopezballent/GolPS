@@ -24,6 +24,18 @@ export async function apiClient(request: NextRequest): Promise<SupabaseClient> {
   return createCookieClient();
 }
 
+/** Cliente + usuario verificado; null si no hay sesión válida. */
+export async function apiUser(request: NextRequest): Promise<{ db: SupabaseClient; userId: string } | null> {
+  const db = await apiClient(request);
+  const auth = request.headers.get("authorization");
+  const token = auth?.toLowerCase().startsWith("bearer ") ? auth.slice(7) : undefined;
+  const { data } = await db.auth.getClaims(token);
+  const sub = data?.claims?.sub;
+  return sub ? { db, userId: sub } : null;
+}
+
+export const unauthorized = () => apiError("unauthorized", "Necesitás ingresar", 401);
+
 const STATUS: Record<ServiceError["code"], number> = {
   invalid: 400,
   forbidden: 403,

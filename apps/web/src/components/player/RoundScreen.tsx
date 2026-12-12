@@ -25,6 +25,8 @@ import {
 import { IconChevronLeft, IconChevronRight, IconFit } from "@/components/ui/Icons";
 import { useLocation } from "@/lib/location/useLocation";
 import { loadRound, saveRound } from "@/lib/player/store";
+import { downloadRound } from "@/lib/player/remote";
+import { scheduleSync } from "@/lib/player/sync";
 import { useUnit } from "@/lib/player/useUnit";
 import { useWakeLock } from "@/lib/player/useWakeLock";
 import { HoleMiniMap } from "./HoleMiniMap";
@@ -46,7 +48,10 @@ export function RoundScreen({ roundId }: { roundId: string }) {
 
   useEffect(() => {
     let alive = true;
-    loadRound(roundId).then((r) => alive && setRound(r ?? null));
+    // En el dispositivo; si no está (p. ej. jugada en otro teléfono), se baja de la cuenta.
+    loadRound(roundId)
+      .then((r) => r ?? downloadRound(roundId))
+      .then((r) => alive && setRound(r ?? null));
     return () => {
       alive = false;
     };
@@ -57,7 +62,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
     if (!round) return;
     const next = fn(round, Date.now());
     setRound(next);
-    void saveRound(next);
+    void saveRound(next).then(() => scheduleSync(next));
   }
 
   /** Cambia de hoyo; en modo prueba, el jugador simulado salta al tee del hoyo nuevo. */
@@ -93,7 +98,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         }}
         onFinish={(r) => {
           setRound(r);
-          void saveRound(r);
+          void saveRound(r).then(() => scheduleSync(r, 0));
         }}
       />
     );

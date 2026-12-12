@@ -21,20 +21,28 @@
     "signIn": "Ingresar",
     "resumeTitle": "Ronda en curso",
     "resumeBody": "{course} · Hoyo {hole}",
-    "resume": "Seguir"
+    "resume": "Seguir",
+    "myRounds": "Mis rondas",
+    "signInToSave": "Ingresar para guardar tus rondas"
   },
   "auth": {
     "title": "Ingresar",
-    "subtitle": "Te mandamos un link a tu email. Sin contraseñas.",
+    "subtitle": "Te mandamos un código a tu email. Sin contraseñas.",
     "email": "Email",
     "emailPlaceholder": "vos@ejemplo.com",
-    "sendLink": "Enviarme el link",
+    "sendLink": "Enviarme el código",
     "sending": "Enviando…",
     "checkEmail": "Revisá tu email: te mandamos un link para ingresar a {email}.",
     "or": "o",
     "google": "Continuar con Google",
     "signOut": "Salir",
-    "callbackError": "El link expiró o ya se usó. Pedí uno nuevo."
+    "callbackError": "El link expiró o ya se usó. Pedí uno nuevo.",
+    "checkEmailCode": "Te mandamos un email a {email}. Escribí el código que trae, o tocá el link.",
+    "code": "Código",
+    "verify": "Ingresar",
+    "verifying": "Verificando…",
+    "codeInvalid": "El código no es válido o expiró. Pedí uno nuevo.",
+    "changeEmail": "Usar otro email"
   },
   "admin": {
     "title": "Panel del club",
@@ -188,7 +196,24 @@
     "continue": "Seguir",
     "view": "Ver",
     "atHole": "hoyo {hole}",
-    "strokesCount": "{strokes} golpes"
+    "strokesCount": "{strokes} golpes",
+    "myRounds": "Mis rondas",
+    "yourRoundsCloud": "Guardadas en tu cuenta.",
+    "pendingSync": "falta subir",
+    "signIn": "Ingresar",
+    "signOut": "Salir",
+    "signInPitch": "Ingresá para no perder tus rondas",
+    "signInPitchDetail": "Se guardan en tu cuenta y las ves desde cualquier teléfono. Las que jugaste sin cuenta en este teléfono se suben solas.",
+    "offlineHistory": "Sin conexión: se muestran solo las rondas de este teléfono.",
+    "statRounds": "Rondas",
+    "statAvg18": "Promedio 18 hoyos",
+    "statBest18": "Mejor 18 hoyos",
+    "statAvgVsPar": "Promedio vs par",
+    "statPutts": "Putts por hoyo",
+    "noRoundsYet": "Todavía no jugaste ninguna ronda.",
+    "savedInAccount": "Guardada en tu cuenta",
+    "savePending": "Se guarda en tu cuenta cuando haya conexión",
+    "saveSignIn": "Ingresá para guardar esta ronda en tu cuenta"
   },
   "parts": {
     "tee": "Tee",

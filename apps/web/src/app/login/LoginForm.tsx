@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/client";
 export function LoginForm({ next, initialError }: { next: string; initialError: string | null }) {
   const t = useTranslations("auth");
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "verifying">("idle");
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(initialError);
 
   const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
@@ -39,7 +40,49 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
     if (error) setError(error.message);
   }
 
-  if (status === "sent") return <Alert tone="success">{t("checkEmail", { email })}</Alert>;
+  // Código de 6 dígitos: funciona aunque el link del email se abra en otro navegador
+  // (p. ej. con GolPS instalada en la pantalla de inicio del iPhone).
+  async function verifyCode(e: React.FormEvent) {
+    e.preventDefault();
+    setStatus("verifying");
+    setError(null);
+    const { error } = await createClient().auth.verifyOtp({ email, token: code.trim(), type: "email" });
+    if (error) {
+      setError(t("codeInvalid"));
+      setStatus("sent");
+    } else {
+      window.location.assign(next);
+    }
+  }
+
+  if (status === "sent" || status === "verifying") {
+    return (
+      <div className="flex flex-col gap-4">
+        <Alert tone="success">{t("checkEmailCode", { email })}</Alert>
+        {error ? <Alert>{error}</Alert> : null}
+        <form onSubmit={verifyCode} className="flex flex-col gap-4">
+          <Field label={t("code")}>
+            <Input
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={10}
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              className="text-center text-2xl tracking-[0.4em] tabular"
+            />
+          </Field>
+          <Button type="submit" size="xl" disabled={status === "verifying" || code.length < 6}>
+            {status === "verifying" ? t("verifying") : t("verify")}
+          </Button>
+        </form>
+        <button type="button" onClick={() => setStatus("idle")} className="min-h-12 text-sm font-bold underline">
+          {t("changeEmail")}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5">

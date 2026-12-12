@@ -139,7 +139,12 @@ Los contratos viven en `packages/contracts` (zod), así la app móvil y los relo
 | Endpoint | Descripción |
 |---|---|
 | `GET /api/v1/courses?lat=&lng=&q=&limit=` | Canchas activas ordenadas por cercanía y/o filtradas por nombre |
-| `GET /api/v1/courses/{courseId}` | Cancha con sus hoyos y puntos (tee, entrada, centro, fondo) |
+| `GET /api/v1/courses/{courseId}` | Cancha con sus hoyos: tee y polígono del green |
+| `PUT /api/v1/rounds/{roundId}` | Sube o actualiza una ronda completa del usuario (idempotente) 🔒 |
+| `GET /api/v1/me/rounds?courseId=` | Historial del usuario 🔒 |
+| `GET /api/v1/me/rounds/{roundId}` | Una ronda del usuario con sus hoyos 🔒 |
+
+🔒 requiere sesión.
 
 Autenticación opcional con `Authorization: Bearer <access_token de Supabase>` (apps nativas) o la
 cookie de sesión (web). Todas las consultas pasan por RLS.
@@ -149,8 +154,16 @@ cookie de sesión (web). Todas las consultas pasan por RLS.
 `/` → **Jugar** → `/play` (canchas cercanas / búsqueda) → `/play/{courseId}` (salida del 1 o del 10,
 unidades) → `/round/{roundId}` (distancias en vivo, golpes, putts, mapa, tarjeta).
 
-La ronda se guarda en el dispositivo (IndexedDB) junto con los datos de la cancha, así las distancias
-funcionan sin señal una vez empezada. Sincronización con la cuenta: fase 3.
+La ronda se juega en el dispositivo (IndexedDB, con los datos de la cancha: funciona sin señal).
+Si el jugador ingresó, se sube a su cuenta (`lib/player/sync.ts`): poco después de cada cambio, al
+volver la conexión y al ingresar (incluye las rondas jugadas sin cuenta en ese teléfono). Historial y
+estadísticas en `/me`.
+
+### Login del jugador: código por email
+El email trae un link **y un código de 6 dígitos**. El código sirve aunque el link se abra en otro
+navegador (p. ej. con GolPS instalada en la pantalla de inicio del iPhone). En Supabase →
+**Authentication → Emails**, las plantillas **Magic Link** y **Confirm signup** tienen que incluir
+`{{ .Token }}`.
 
 ## Scripts
 

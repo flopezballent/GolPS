@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ListCoursesQuerySchema } from "./schemas";
+import { ListCoursesQuerySchema, ListMyRoundsQuerySchema } from "./schemas";
 
 // Todos los esquemas con `.meta({ id })` se registran en z.globalRegistry y se emiten como
 // components/schemas; los endpoints los referencian con $ref.
@@ -23,6 +23,7 @@ function queryParams(s: z.ZodObject) {
 const jsonBody = (id: string, description: string) => ({ description, content: { "application/json": { schema: ref(id) } } });
 const errorResponses = {
   "400": jsonBody("Error", "Parámetros inválidos"),
+  "401": jsonBody("Error", "Requiere sesión"),
   "404": jsonBody("Error", "No encontrado"),
   "500": jsonBody("Error", "Error interno"),
 };
@@ -59,7 +60,41 @@ export function openApiDocument(serverUrl = "/") {
           responses: { "200": jsonBody("GetCourseResponse", "Cancha con hoyos"), ...errorResponses },
         },
       },
+      "/api/v1/rounds/{roundId}": {
+        put: {
+          operationId: "upsertRound",
+          summary: "Subir o actualizar una ronda completa (idempotente)",
+          tags: ["Rondas"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "roundId", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+          requestBody: { required: true, content: { "application/json": { schema: ref("RoundUpload") } } },
+          responses: { "200": jsonBody("UpsertRoundResponse", "applied=false si el servidor ya tenía una versión igual o más nueva"), ...errorResponses },
+        },
+      },
+      "/api/v1/me/rounds": {
+        get: {
+          operationId: "listMyRounds",
+          summary: "Historial de rondas del usuario",
+          tags: ["Rondas"],
+          security: [{ bearerAuth: [] }],
+          parameters: queryParams(ListMyRoundsQuerySchema),
+          responses: { "200": jsonBody("ListMyRoundsResponse", "Rondas, más recientes primero"), ...errorResponses },
+        },
+      },
+      "/api/v1/me/rounds/{roundId}": {
+        get: {
+          operationId: "getMyRound",
+          summary: "Una ronda del usuario con todos sus hoyos",
+          tags: ["Rondas"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "roundId", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+          responses: { "200": jsonBody("GetMyRoundResponse", "Ronda"), ...errorResponses },
+        },
+      },
     },
-    components: { schemas },
+    components: {
+      schemas,
+      securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", description: "access_token de Supabase Auth" } },
+    },
   };
 }

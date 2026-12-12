@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { HomeAccount } from "@/components/player/HomeAccount";
 import { ResumeRound } from "@/components/player/ResumeRound";
 import { ButtonLink } from "@/components/ui/Button";
 
@@ -18,6 +19,7 @@ export default async function Home() {
         <ButtonLink href="/play" size="xl" className="min-h-20 text-2xl">
           ⛳ {t("home.play")}
         </ButtonLink>
+        <HomeAccount />
         <Link href="/admin" className="py-3 text-center font-bold text-muted underline">
           {t("home.clubAccess")}
         </Link>

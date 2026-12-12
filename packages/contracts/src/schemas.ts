@@ -74,3 +74,57 @@ export type ListCoursesQuery = z.infer<typeof ListCoursesQuerySchema>;
 export type ListCoursesResponse = z.infer<typeof ListCoursesResponseSchema>;
 export type GetCourseResponse = z.infer<typeof GetCourseResponseSchema>;
 export type ApiError = z.infer<typeof ErrorSchema>;
+
+// ── Rondas (requieren sesión) ──
+export const RoundHoleSchema = z
+  .object({
+    hole_number: z.number().int().min(1).max(18),
+    par: z.number().int().min(3).max(6),
+    strokes: z.number().int().min(1).max(30),
+    putts: z.number().int().min(0).max(30),
+  })
+  .meta({ id: "RoundHole" });
+
+export const RoundUploadSchema = z
+  .object({
+    id: z.uuid().describe("Generado en el dispositivo: subir dos veces la misma ronda es idempotente."),
+    course_id: z.uuid(),
+    course_name: z.string().max(200),
+    start_hole: z.number().int().min(1).max(18),
+    current_hole: z.number().int().min(1).max(18),
+    status: z.enum(["in_progress", "finished"]),
+    started_at: z.iso.datetime(),
+    finished_at: z.iso.datetime().nullable(),
+    updated_at: z.iso.datetime().describe("Versión en el dispositivo; el servidor ignora versiones más viejas."),
+    holes: z.array(RoundHoleSchema).max(18),
+  })
+  .meta({ id: "RoundUpload" });
+
+export const RoundSummarySchema = z
+  .object({
+    id: z.uuid(),
+    courseId: z.uuid(),
+    courseName: z.string().nullable(),
+    status: z.enum(["in_progress", "finished", "abandoned"]),
+    startedAt: z.string(),
+    finishedAt: z.string().nullable(),
+    holesPlayed: z.number().int(),
+    strokes: z.number().int(),
+    putts: z.number().int(),
+    parPlayed: z.number().int(),
+  })
+  .meta({ id: "RoundSummary" });
+
+export const UpsertRoundResponseSchema = z.object({ id: z.uuid(), applied: z.boolean() }).meta({ id: "UpsertRoundResponse" });
+export const ListMyRoundsQuerySchema = z.object({
+  courseId: z.uuid().optional().describe("Solo las rondas de esta cancha."),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+export const ListMyRoundsResponseSchema = z.object({ rounds: z.array(RoundSummarySchema) }).meta({ id: "ListMyRoundsResponse" });
+export const GetMyRoundResponseSchema = z.object({ round: RoundUploadSchema }).meta({ id: "GetMyRoundResponse" });
+
+export type RoundUploadDto = z.infer<typeof RoundUploadSchema>;
+export type RoundSummaryDto = z.infer<typeof RoundSummarySchema>;
+export type UpsertRoundResponse = z.infer<typeof UpsertRoundResponseSchema>;
+export type ListMyRoundsResponse = z.infer<typeof ListMyRoundsResponseSchema>;
+export type GetMyRoundResponse = z.infer<typeof GetMyRoundResponseSchema>;

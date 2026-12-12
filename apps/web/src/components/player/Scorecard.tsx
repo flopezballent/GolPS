@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { coursePar, finishRound, formatVsPar, getScore, holeOf, totals, type Round } from "@golps/core";
 import { IconChevronLeft } from "@/components/ui/Icons";
 import { setCurrentRoundId } from "@/lib/player/store";
+import { SyncStatus } from "./SyncStatus";
 
 /** Tarjeta de la ronda: golpes y putts por hoyo, ida/vuelta y total vs par. */
 export function Scorecard({
@@ -62,6 +63,9 @@ export function Scorecard({
           <Stat label={t("putts")} value={tot.holesPlayed ? String(tot.putts) : "—"} />
         </div>
         <p className="py-2 text-center text-xs font-medium text-neutral-500">{t("holesPlayed", { count: tot.holesPlayed })}</p>
+        <div className="pb-3">
+          <SyncStatus round={round} />
+        </div>
 
         {/* ── Ida / vuelta ── */}
         {nines.map((nine, i) => {

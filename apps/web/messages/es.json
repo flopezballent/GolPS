@@ -165,6 +165,7 @@
     "simulate": "Simular que estoy en el tee",
     "simBadge": "Modo prueba",
     "simExit": "tocá para salir",
-    "simMapHint": "Modo prueba: tocá el mapa para moverte"
+    "simMapHint": "Modo prueba: tocá el mapa para moverte",
+    "strokesHint": "incluye putts"
   }
 }

@@ -103,11 +103,16 @@ export function addStrokes(round: Round, holeNumber: number, delta: number, now:
   return withScore(round, { ...s, strokes, putts: Math.min(s.putts, strokes) }, now);
 }
 
-/** Suma/resta putts. Si un putt supera los golpes, los golpes suben con él. */
+/**
+ * Suma/resta putts. Un putt ES un golpe: los golpes (score del hoyo) se mueven junto con
+ * los putts. Así, contando en vivo, golpes = tiros + putts sin cargar dos veces.
+ */
 export function addPutts(round: Round, holeNumber: number, delta: number, now: number): Round {
   const s = scoreOf(round, holeNumber);
   const putts = clamp(s.putts + delta, 0, MAX_STROKES);
-  return withScore(round, { ...s, putts, strokes: Math.max(s.strokes, putts) }, now);
+  const applied = putts - s.putts;
+  const strokes = clamp(s.strokes + applied, putts, MAX_STROKES);
+  return withScore(round, { ...s, putts: Math.min(putts, strokes), strokes }, now);
 }
 
 export function getScore(round: Round, holeNumber: number): HoleScore {

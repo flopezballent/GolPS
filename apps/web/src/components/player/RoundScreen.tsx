@@ -167,6 +167,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       <section className="flex flex-col gap-2 px-3">
         <Counter
           label={t("strokes")}
+          hint={t("strokesHint")}
           value={score.strokes}
           big
           onMinus={() => update((r, now) => addStrokes(r, holeNumber, -1, now))}
@@ -337,6 +338,7 @@ function Distances({
 
 function Counter({
   label,
+  hint,
   value,
   big = false,
   onMinus,
@@ -345,6 +347,7 @@ function Counter({
   plusLabel,
 }: {
   label: string;
+  hint?: string;
   value: number;
   big?: boolean;
   onMinus: () => void;
@@ -355,7 +358,10 @@ function Counter({
   const btn = `flex shrink-0 items-center justify-center rounded-2xl font-black active:scale-95 transition-transform ${big ? "h-16 w-20 text-4xl" : "h-14 w-16 text-3xl"}`;
   return (
     <div className="flex items-center gap-2 rounded-2xl bg-neutral-900 p-2">
-      <span className={`flex-1 pl-2 font-bold uppercase tracking-wide text-neutral-300 ${big ? "text-xl" : "text-lg"}`}>{label}</span>
+      <span className="flex flex-1 flex-col pl-2">
+        <span className={`font-bold uppercase tracking-wide text-neutral-300 ${big ? "text-xl" : "text-lg"}`}>{label}</span>
+        {hint ? <span className="text-xs font-medium text-neutral-500">{hint}</span> : null}
+      </span>
       <button onClick={onMinus} disabled={value === 0} aria-label={minusLabel} className={`${btn} bg-neutral-700 text-white disabled:opacity-30`}>
         −
       </button>

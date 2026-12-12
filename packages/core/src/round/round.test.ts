@@ -81,14 +81,36 @@ describe("ronda", () => {
     expect(getScore(r, 12).par).toBe(5);
   });
 
-  it("putts: nunca más que golpes", () => {
+  it("los putts suman al score: 2 tiros + 2 putts = 4 golpes", () => {
+    let r = addStrokes(r0, 10, 2, 2000);
+    r = addPutts(r, 10, 1, 2001);
+    r = addPutts(r, 10, 1, 2002);
+    expect(getScore(r, 10)).toMatchObject({ strokes: 4, putts: 2 });
+  });
+
+  it("restar un putt también resta el golpe", () => {
+    let r = addStrokes(r0, 10, 2, 2000);
+    r = addPutts(r, 10, 2, 2001);
+    r = addPutts(r, 10, -1, 2002);
+    expect(getScore(r, 10)).toMatchObject({ strokes: 3, putts: 1 });
+    r = addPutts(r, 10, -5, 2003); // no baja de 0 putts ni resta golpes de más
+    expect(getScore(r, 10)).toMatchObject({ strokes: 2, putts: 0 });
+  });
+
+  it("putts nunca superan a los golpes", () => {
     let r = addStrokes(r0, 10, 4, 2000);
     r = addPutts(r, 10, 2, 2001);
-    expect(getScore(r, 10)).toMatchObject({ strokes: 4, putts: 2 });
-    r = addStrokes(r, 10, -3, 2002); // bajan golpes a 1 → putts se ajustan
+    expect(getScore(r, 10)).toMatchObject({ strokes: 6, putts: 2 });
+    r = addStrokes(r, 10, -5, 2002); // bajan golpes a 1 → putts se ajustan
     expect(getScore(r, 10)).toMatchObject({ strokes: 1, putts: 1 });
-    r = addPutts(r, 10, 2, 2003); // putts suben golpes
-    expect(getScore(r, 10)).toMatchObject({ strokes: 3, putts: 3 });
+  });
+
+  it("los golpes no pasan el máximo aunque sigan sumando putts", () => {
+    let r = addStrokes(r0, 10, MAX_STROKES - 1, 2000);
+    r = addPutts(r, 10, 3, 2001);
+    const s = getScore(r, 10);
+    expect(s.strokes).toBe(MAX_STROKES);
+    expect(s.putts).toBeLessThanOrEqual(s.strokes);
   });
 
   it("no muta la ronda original", () => {
@@ -99,10 +121,10 @@ describe("ronda", () => {
 
   it("totales y vs par solo con hoyos jugados", () => {
     let r = r0;
-    r = addStrokes(r, 10, 5, 1); // par 4 → +1
+    r = addStrokes(r, 10, 3, 1);
+    r = addPutts(r, 10, 2, 1); // 3 + 2 = 5, par 4 → +1
     r = addStrokes(r, 11, 3, 1); // par 3 → E
     r = addStrokes(r, 12, 4, 1); // par 5 → −1
-    r = addPutts(r, 10, 2, 1);
     expect(totals(r)).toEqual({ strokes: 12, putts: 2, parPlayed: 12, vsPar: 0, holesPlayed: 3 });
     expect(totals(r, [10]).vsPar).toBe(1);
   });

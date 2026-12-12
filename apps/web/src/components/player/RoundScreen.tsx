@@ -114,61 +114,54 @@ export function RoundScreen({ roundId }: { roundId: string }) {
 
   return (
     <div className="fixed inset-0 flex flex-col bg-black text-white">
-      {/* ── Encabezado: hoyo + navegación ── */}
-      <header className="flex items-center gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <NavButton
-          label={t("hole") + " " + (prev ?? "")}
-          disabled={prev == null}
-          onClick={() => prev != null && go(prev)}
-        >
-          <IconChevronLeft width={36} height={36} />
+      {/* ── Encabezado compacto: ‹ Hoyo N · Par · Hcp › ── */}
+      <header className="flex items-center gap-1 px-2 pb-1 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <NavButton label={`${t("hole")} ${prev ?? ""}`} disabled={prev == null} onClick={() => prev != null && go(prev)}>
+          <IconChevronLeft width={26} height={26} />
         </NavButton>
-        <div className="flex min-w-0 flex-1 flex-col items-center">
-          <h1 className="text-4xl font-black leading-none tracking-tight">
-            {t("hole").toUpperCase()} {holeNumber}
+        <div className="flex min-w-0 flex-1 items-baseline justify-center gap-2">
+          <h1 className="shrink-0 text-2xl font-black leading-none tracking-tight">
+            {t("hole")} {holeNumber}
           </h1>
-          <p className="mt-1 text-base font-bold text-neutral-300">
+          <p className="truncate text-sm font-bold text-neutral-400">
             {t("par")} {hole?.par ?? "—"}
             {hole?.handicap ? ` · Hcp ${hole.handicap}` : ""}
-            <span className="font-medium text-neutral-500"> · {t("holeOf", { index, total: round.holeOrder.length })}</span>
+            <span className="font-medium text-neutral-600"> · {index}/{round.holeOrder.length}</span>
           </p>
         </div>
         {next != null ? (
-          <NavButton label={t("hole") + " " + next} onClick={() => go(next)}>
-            <IconChevronRight width={36} height={36} />
+          <NavButton label={`${t("hole")} ${next}`} onClick={() => go(next)}>
+            <IconChevronRight width={26} height={26} />
           </NavButton>
         ) : (
           <NavButton label={t("card")} onClick={() => setOverlay("card")}>
-            <span className="text-2xl" aria-hidden>
+            <span className="text-xl" aria-hidden>
               🏁
             </span>
           </NavButton>
         )}
       </header>
 
-      {sim ? (
-        <button
-          onClick={() => setSim(null)}
-          className="mx-3 mt-2 min-h-9 rounded-lg bg-amber-400 px-3 text-xs font-black uppercase tracking-wide text-black"
-        >
-          {t("simBadge")} · {t("simExit")}
-        </button>
-      ) : null}
-
       {/* ── Mapa fijo (izquierda) + distancias (derecha), fundidos ── */}
       <section className="relative min-h-0 flex-1 overflow-hidden">
-        <HoleMiniMap
-          tee={tee}
-          green={green}
-          fix={fix}
-          distances={gd}
-          className="absolute inset-y-0 left-0 w-[64%]"
+        <HoleMiniMap tee={tee} green={green} fix={fix} distances={gd} className="absolute inset-y-0 left-0 w-[64%]" />
+        <div
+          className="pointer-events-none absolute inset-y-0 left-[30%] w-[36%] bg-gradient-to-r from-transparent via-black/70 via-60% to-black to-90%"
+          aria-hidden
         />
-        <div className="pointer-events-none absolute inset-y-0 left-[30%] w-[36%] bg-gradient-to-r from-transparent via-black/70 via-60% to-black to-90%" aria-hidden />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-black to-transparent" aria-hidden />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-black to-transparent" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-black to-transparent" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-gradient-to-t from-black to-transparent" aria-hidden />
+        {sim ? (
+          <button
+            onClick={() => setSim(null)}
+            aria-label={`${t("simBadge")} · ${t("simExit")}`}
+            className="absolute right-2 top-2 z-10 flex min-h-8 items-center gap-1 rounded-full bg-amber-400 px-3 text-[11px] font-black uppercase tracking-wide text-black shadow-lg"
+          >
+            {t("simBadge")} <span aria-hidden>✕</span>
+          </button>
+        ) : null}
         <Distances
-          className="absolute inset-y-0 right-0 w-[50%]"
+          className={`absolute inset-y-0 right-0 w-[50%] ${sim ? "pt-10" : ""}`}
           holeNumber={holeNumber}
           onSimulate={tee || greenCenter ? () => setSim(tee ?? greenCenter) : undefined}
           unit={unit}
@@ -180,13 +173,12 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         />
       </section>
 
-      {/* ── Golpes y putts ── */}
-      <section className="flex flex-col gap-2 px-3">
+      {/* ── Golpes y putts, lado a lado ── */}
+      <section className="grid grid-cols-2 gap-2 px-2 pt-2">
         <Counter
           label={t("strokes")}
           hint={t("strokesHint")}
           value={score.strokes}
-          big
           onMinus={() => update((r, now) => addStrokes(r, holeNumber, -1, now))}
           onPlus={() => update((r, now) => addStrokes(r, holeNumber, 1, now))}
           minusLabel={t("lessStroke")}
@@ -203,21 +195,21 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       </section>
 
       {/* ── Tarjeta y mapa ── */}
-      <nav className="grid grid-cols-2 gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+      <nav className="grid grid-cols-2 gap-2 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
         <button
           onClick={() => setOverlay("card")}
-          className="flex min-h-16 flex-col items-center justify-center rounded-2xl bg-white font-black text-ink active:bg-neutral-200"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white text-base font-black text-ink active:bg-neutral-200"
         >
-          <span className="text-lg leading-tight">{t("card")}</span>
-          <span className="text-sm font-bold text-neutral-600 tabular">
-            {tot.holesPlayed > 0 ? `${tot.strokes} (${formatVsPar(tot.vsPar)})` : "—"}
+          {t("card")}
+          <span className="text-sm font-bold text-neutral-500 tabular">
+            {tot.holesPlayed > 0 ? `${tot.strokes} (${formatVsPar(tot.vsPar)})` : ""}
           </span>
         </button>
         <button
           onClick={() => setOverlay("map")}
-          className="min-h-16 rounded-2xl border-2 border-white text-lg font-black active:bg-neutral-800"
+          className="min-h-12 rounded-xl border-2 border-neutral-600 text-base font-black active:bg-neutral-800"
         >
-          🗺 {t("map")}
+          {t("map")}
         </button>
       </nav>
 
@@ -253,7 +245,7 @@ function NavButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="flex size-16 shrink-0 items-center justify-center rounded-2xl border-2 border-white text-white active:bg-neutral-800 disabled:opacity-20"
+      className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white active:bg-neutral-700 disabled:opacity-25"
     >
       {children}
     </button>
@@ -291,7 +283,7 @@ function Distances({
   const unitLabel = unit === "yd" ? t("common.yards") : t("common.meters");
   const level = fix ? accuracyLevel(fix.accuracyM) : null;
   const levelClass = { good: "bg-brand text-white", fair: "bg-amber-400 text-black", poor: "bg-danger text-white" };
-  const col = `${className} flex flex-col justify-center pr-4 pl-1`;
+  const col = `${className} flex flex-col justify-center pr-3 pl-1`;
 
   // Sin GPS: mensaje claro en lugar de números.
   if (!fix) {
@@ -331,20 +323,20 @@ function Distances({
 
   // Tamaño según la cantidad de dígitos: nunca se corta (p. ej. 1000+ en metros/yardas).
   const size = (v: string, big: boolean) =>
-    big ? (v.length <= 3 ? "text-[min(19vw,11dvh)]" : "text-[min(14vw,8dvh)]") : v.length <= 3 ? "text-[min(12vw,7dvh)]" : "text-[min(9vw,5.5dvh)]";
+    big ? (v.length <= 3 ? "text-[min(15vw,8.5dvh)]" : "text-[min(11vw,6.5dvh)]") : v.length <= 3 ? "text-[min(9.5vw,5.5dvh)]" : "text-[min(7.5vw,4.5dvh)]";
 
   const row = (label: string, value: string, big = false) => (
     <div className="flex flex-col items-end">
-      <span className={`font-bold uppercase tracking-wide ${big ? "text-sm text-amber-200" : "text-xs text-neutral-400"}`}>{label}</span>
+      <span className={`text-[11px] font-bold uppercase tracking-wider ${big ? "text-amber-200" : "text-neutral-400"}`}>{label}</span>
       <span className="flex items-baseline">
-        <span className={`font-black leading-[0.95] tabular ${size(value, big)} ${big ? "text-amber-300" : ""}`}>{value}</span>
-        <span className={`ml-1 font-bold ${big ? "text-base text-amber-200/80" : "text-sm text-neutral-500"}`}>{unitLabel}</span>
+        <span className={`font-black leading-none tabular ${size(value, big)} ${big ? "text-amber-300" : ""}`}>{value}</span>
+        <span className={`ml-1 text-xs font-bold ${big ? "text-amber-200/80" : "text-neutral-500"}`}>{unitLabel}</span>
       </span>
     </div>
   );
 
   return (
-    <div className={`${col} items-end gap-[min(2.5dvh,1rem)]`} aria-live="polite">
+    <div className={`${col} items-end gap-[min(2dvh,0.75rem)]`} aria-live="polite">
       {row(t("distances.back"), fmt(back, unit))}
       {row(t("distances.center"), fmt(center, unit), true)}
       {row(t("distances.front"), fmt(front, unit))}
@@ -357,7 +349,6 @@ function Counter({
   label,
   hint,
   value,
-  big = false,
   onMinus,
   onPlus,
   minusLabel,
@@ -366,31 +357,29 @@ function Counter({
   label: string;
   hint?: string;
   value: number;
-  big?: boolean;
   onMinus: () => void;
   onPlus: () => void;
   minusLabel: string;
   plusLabel: string;
 }) {
-  const btn = `flex shrink-0 items-center justify-center rounded-2xl font-black active:scale-95 transition-transform ${big ? "h-16 w-20 text-4xl" : "h-14 w-16 text-3xl"}`;
+  const btn = "flex size-12 shrink-0 items-center justify-center rounded-xl text-2xl font-black transition-transform active:scale-95";
   return (
-    <div className="flex items-center gap-2 rounded-2xl bg-neutral-900 p-2">
-      <span className="flex flex-1 flex-col pl-2">
-        <span className={`font-bold uppercase tracking-wide text-neutral-300 ${big ? "text-xl" : "text-lg"}`}>{label}</span>
-        {hint ? <span className="text-xs font-medium text-neutral-500">{hint}</span> : null}
-      </span>
-      <button onClick={onMinus} disabled={value === 0} aria-label={minusLabel} className={`${btn} bg-neutral-700 text-white disabled:opacity-30`}>
-        −
-      </button>
-      <span
-        className={`w-14 text-center font-black tabular ${big ? "text-5xl" : "text-4xl"} ${value === 0 ? "text-neutral-600" : ""}`}
-        aria-live="polite"
-      >
-        {value}
-      </span>
-      <button onClick={onPlus} aria-label={plusLabel} className={`${btn} bg-white text-ink`}>
-        +
-      </button>
+    <div className="flex flex-col gap-1 rounded-2xl bg-neutral-900 p-2">
+      <div className="flex items-baseline justify-between gap-1 px-1">
+        <span className="text-xs font-bold uppercase tracking-wider text-neutral-300">{label}</span>
+        {hint ? <span className="truncate text-[10px] font-medium text-neutral-500">{hint}</span> : null}
+      </div>
+      <div className="flex items-center justify-between gap-1">
+        <button onClick={onMinus} disabled={value === 0} aria-label={minusLabel} className={`${btn} bg-neutral-700 text-white disabled:opacity-30`}>
+          −
+        </button>
+        <span className={`min-w-8 text-center text-4xl font-black tabular ${value === 0 ? "text-neutral-600" : ""}`} aria-live="polite">
+          {value}
+        </span>
+        <button onClick={onPlus} aria-label={plusLabel} className={`${btn} bg-white text-ink`}>
+          +
+        </button>
+      </div>
     </div>
   );
 }

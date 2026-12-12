@@ -183,14 +183,9 @@ export function Scorecard({
             </Link>
           </>
         ) : (
-          <>
-            <button onClick={onClose} className="h-14 rounded-[16px] bg-gold font-display text-xl font-bold text-ink active:brightness-90">
-              {t("backToHoleN", { hole: round.currentHole })}
-            </button>
-            <button onClick={finish} className="h-[50px] rounded-[16px] border-[1.5px] border-cream/60 text-base font-semibold active:bg-black/10">
-              {t("finish")}
-            </button>
-          </>
+          <button onClick={finish} className="h-[50px] rounded-[16px] border-[1.5px] border-cream/60 text-base font-semibold active:bg-black/10">
+            {t("finish")}
+          </button>
         )}
       </footer>
     </div>

@@ -87,6 +87,8 @@ export interface GolfMapProps {
   compactAttribution?: boolean;
   /** Sube los controles inferiores (créditos) para que no queden bajo barras superpuestas (px). */
   bottomInset?: number;
+  /** Esquina de los créditos del proveedor (por defecto abajo a la derecha). */
+  attributionPosition?: "bottom-right" | "bottom-left";
   onMarkerDragEnd?: (id: string, position: LatLng) => void;
   onMapClick?: (position: LatLng) => void;
   onMarkerClick?: (id: string) => void;

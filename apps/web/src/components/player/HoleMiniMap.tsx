@@ -17,6 +17,10 @@ export function HoleMiniMap({
   fix,
   distances,
   fadeRight = 0.42,
+  padTop = 28,
+  padBottom = 76,
+  attributionBottom = 0,
+  attributionLeft = false,
   className = "",
 }: {
   tee: LatLng | null;
@@ -25,6 +29,13 @@ export function HoleMiniMap({
   distances: GreenDistances | null;
   /** Fracción del ancho (a la derecha) que queda bajo el fundido: el encuadre la evita. */
   fadeRight?: number;
+  /** Margen superior/inferior del encuadre en px (p. ej. paneles que flotan sobre el mapa). */
+  padTop?: number;
+  padBottom?: number;
+  /** Sube el ícono de créditos (ⓘ) por encima de paneles que tapan el borde inferior (px). */
+  attributionBottom?: number;
+  /** Créditos abajo a la izquierda (por defecto a la derecha). */
+  attributionLeft?: boolean;
   className?: string;
 }) {
   const mapRef = useRef<GolfMapHandle>(null);
@@ -44,8 +55,8 @@ export function HoleMiniMap({
   }, []);
   const padding = useMemo(
     // Abajo deja lugar a la etiqueta "Ampliar" (el jugador siempre queda abajo del encuadre).
-    () => ({ top: 28, bottom: 76, left: 18, right: Math.round((size?.w ?? 240) * fadeRight) }),
-    [size?.w, fadeRight],
+    () => ({ top: padTop, bottom: padBottom, left: 18, right: Math.round((size?.w ?? 240) * fadeRight) }),
+    [size?.w, fadeRight, padTop, padBottom],
   );
   const player = useMemo(() => (fix ? { lat: fix.lat, lng: fix.lng } : null), [fix]);
   const centroid = useMemo(() => (green ? polygonCentroid(green) : null), [green]);
@@ -106,6 +117,8 @@ export function HoleMiniMap({
         className="absolute inset-0"
         interactive={false}
         compactAttribution
+        bottomInset={attributionBottom}
+        attributionPosition={attributionLeft ? "bottom-left" : "bottom-right"}
         showControls={false}
         initialCenter={centroid ?? view.points[0]!}
         initialFit={view.points}

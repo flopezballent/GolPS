@@ -49,7 +49,7 @@ function configureWorker() {
 }
 
 const adapter: GlAdapter = {
-  createMap({ container, variant, center, zoom, bearing, interactive, compactAttribution }) {
+  createMap({ container, variant, center, zoom, bearing, interactive }) {
     configureWorker();
     const map = new maplibregl.Map({
       container,
@@ -59,7 +59,7 @@ const adapter: GlAdapter = {
       maxZoom: 20,
       bearing,
       interactive,
-      attributionControl: compactAttribution ? { compact: true } : {},
+      attributionControl: false, // se agrega aparte, en la esquina que pida <GolfMap>
       // Sin rotación ni inclinación: el norte siempre arriba (menos confuso al marcar puntos).
       dragRotate: false,
       pitchWithRotate: false,
@@ -71,6 +71,7 @@ const adapter: GlAdapter = {
   createMarker: (element, draggable, anchor) =>
     new maplibregl.Marker({ element, draggable, anchor }) as unknown as ReturnType<GlAdapter["createMarker"]>,
   createNavigationControl: () => new maplibregl.NavigationControl({ showCompass: true }),
+  createAttributionControl: (compact) => new maplibregl.AttributionControl(compact ? { compact: true } : {}),
 };
 
 export default createGlGolfMap(adapter);

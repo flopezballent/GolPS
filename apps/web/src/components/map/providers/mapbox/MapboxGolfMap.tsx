@@ -21,6 +21,7 @@ const adapter: GlAdapter = {
       zoom,
       bearing,
       interactive,
+      attributionControl: false, // se agrega aparte, en la esquina que pida <GolfMap>
       // Sin rotación ni inclinación: el norte siempre arriba (menos confuso al marcar puntos).
       dragRotate: false,
       pitchWithRotate: false,
@@ -32,6 +33,7 @@ const adapter: GlAdapter = {
   createMarker: (element, draggable, anchor) =>
     new mapboxgl.Marker({ element, draggable, anchor }) as unknown as ReturnType<GlAdapter["createMarker"]>,
   createNavigationControl: () => new mapboxgl.NavigationControl({ showCompass: true }),
+  createAttributionControl: (compact) => new mapboxgl.AttributionControl(compact ? { compact: true } : {}),
   unavailable: () => (env.mapboxToken ? null : "Falta NEXT_PUBLIC_MAPBOX_TOKEN en .env.local"),
 };
 

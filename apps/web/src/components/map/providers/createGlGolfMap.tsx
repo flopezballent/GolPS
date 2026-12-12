@@ -49,6 +49,7 @@ export interface GlAdapter {
   }): GlMap;
   createMarker(el: HTMLElement, draggable: boolean, anchor: MarkerAnchor): GlMarker;
   createNavigationControl(): unknown;
+  createAttributionControl(compact: boolean): unknown;
   /** Si devuelve un nodo, se muestra en lugar del mapa (p. ej. falta configuración). */
   unavailable?(): ReactNode | null;
 }
@@ -75,6 +76,7 @@ export function createGlGolfMap(adapter: GlAdapter) {
     interactive = true,
     compactAttribution = false,
     bottomInset = 0,
+    attributionPosition = "bottom-right",
     onMarkerDragEnd,
     onMapClick,
     onMarkerClick,
@@ -109,6 +111,7 @@ export function createGlGolfMap(adapter: GlAdapter) {
         interactive,
         compactAttribution,
       });
+      map.addControl(adapter.createAttributionControl(compactAttribution), attributionPosition);
       if (showControls) map.addControl(adapter.createNavigationControl(), "top-right");
       map.on("click", (e) => callbacks.current.onMapClick?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
       map.on("load", () => {

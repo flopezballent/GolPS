@@ -7,7 +7,7 @@ describe("openApiDocument", () => {
     const doc = openApiDocument();
     expect(doc.openapi).toBe("3.0.3");
     expect(Object.keys(doc.paths)).toEqual(["/api/v1/courses", "/api/v1/courses/{courseId}"]);
-    expect(Object.keys(doc.components.schemas)).toEqual(expect.arrayContaining(["CourseSummary", "CourseDetail", "Hole", "LatLng"]));
+    expect(Object.keys(doc.components.schemas)).toEqual(expect.arrayContaining(["CourseSummary", "CourseDetail", "Hole", "LatLng", "Polygon"]));
     const params = doc.paths["/api/v1/courses"].get.parameters.map((p) => p.name);
     expect(params).toEqual(["lat", "lng", "q", "limit"]);
     // Las respuestas referencian components/schemas en lugar de repetir esquemas inline.

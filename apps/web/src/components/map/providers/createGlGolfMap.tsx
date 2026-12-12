@@ -6,7 +6,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type ReactNode } from
 import type { FeatureCollection } from "geojson";
 import { fitRotated, type Padding } from "@golps/core";
 import type { GolfMapProps, MapPadding } from "../types";
-import { circlesGeoJSON, linesGeoJSON, markerAnchor, OVERLAY_LAYERS, styleMarkerEl, toLngLat, type MarkerAnchor } from "./shared";
+import { circlesGeoJSON, linesGeoJSON, markerAnchor, OVERLAY_LAYERS, polygonsGeoJSON, styleMarkerEl, toLngLat, type MarkerAnchor } from "./shared";
 
 type LngLatTuple = [number, number];
 
@@ -62,24 +62,27 @@ export function createGlGolfMap(adapter: GlAdapter) {
     initialZoom = 16,
     initialFit,
     initialBearing = 0,
+    fitMaxZoom = 18,
     markers = [],
     lines = [],
     circles = [],
+    polygons = [],
     variant = "satellite",
     fitPadding = 60,
     showControls = true,
     onMarkerDragEnd,
     onMapClick,
+    onMarkerClick,
   }: GolfMapProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<GlMap | null>(null);
     const markerRefs = useRef(new Map<string, { marker: GlMarker; dragging: boolean }>());
-    const callbacks = useRef({ onMarkerDragEnd, onMapClick });
+    const callbacks = useRef({ onMarkerDragEnd, onMapClick, onMarkerClick });
     const [loaded, setLoaded] = useState(false);
     const unavailable = adapter.unavailable?.() ?? null;
 
     useEffect(() => {
-      callbacks.current = { onMarkerDragEnd, onMapClick };
+      callbacks.current = { onMarkerDragEnd, onMapClick, onMarkerClick };
     });
 
     // Inicialización (una vez).
@@ -88,7 +91,9 @@ export function createGlGolfMap(adapter: GlAdapter) {
       const el = containerRef.current;
       // Encuadre propio (fitRotated): con el mapa rotado, fitBounds dejaría espacio vacío.
       const cam = initialFit?.length
-        ? fitRotated(initialFit, initialBearing, { width: el.clientWidth, height: el.clientHeight }, toPadding(fitPadding))
+        ? fitRotated(initialFit, initialBearing, { width: el.clientWidth, height: el.clientHeight }, toPadding(fitPadding), {
+            maxZoom: fitMaxZoom,
+          })
         : null;
       const map = adapter.createMap({
         container: el,
@@ -100,6 +105,7 @@ export function createGlGolfMap(adapter: GlAdapter) {
       if (showControls) map.addControl(adapter.createNavigationControl(), "top-right");
       map.on("click", (e) => callbacks.current.onMapClick?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
       map.on("load", () => {
+        map.addSource("golps-polygons", { type: "geojson", data: polygonsGeoJSON() });
         map.addSource("golps-lines", { type: "geojson", data: linesGeoJSON() });
         map.addSource("golps-circles", { type: "geojson", data: circlesGeoJSON() });
         OVERLAY_LAYERS.forEach((layer) => map.addLayer(layer));
@@ -139,7 +145,10 @@ export function createGlGolfMap(adapter: GlAdapter) {
         styleMarkerEl(el, m);
         const marker = adapter.createMarker(el, !!m.draggable, markerAnchor(m)).setLngLat(toLngLat(m.position)).addTo(map);
         const entry = { marker, dragging: false };
-        el.addEventListener("click", (ev) => ev.stopPropagation());
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          callbacks.current.onMarkerClick?.(m.id);
+        });
         marker.on("dragstart", () => (entry.dragging = true));
         marker.on("dragend", () => {
           entry.dragging = false;
@@ -160,6 +169,11 @@ export function createGlGolfMap(adapter: GlAdapter) {
       if (!loaded) return;
       (mapRef.current?.getSource("golps-lines") as GlSource | undefined)?.setData(linesGeoJSON(lines));
     }, [lines, loaded]);
+
+    useEffect(() => {
+      if (!loaded) return;
+      (mapRef.current?.getSource("golps-polygons") as GlSource | undefined)?.setData(polygonsGeoJSON(polygons));
+    }, [polygons, loaded]);
 
     useEffect(() => {
       if (!loaded) return;

@@ -1,4 +1,4 @@
-import type { Hole, HolePoints } from "../types";
+import type { Hole } from "../types";
 
 /** Snapshot de la cancha guardado dentro de la ronda: permite jugar sin conexión. */
 export interface CourseSnapshot {
@@ -72,10 +72,6 @@ export function createRound(args: { id: string; course: CourseSnapshot; startHol
 
 export function holeOf(round: Round, holeNumber: number): Hole | undefined {
   return round.course.holes.find((h) => h.number === holeNumber);
-}
-
-export function pointsOf(round: Round, holeNumber: number): HolePoints {
-  return holeOf(round, holeNumber)?.points ?? {};
 }
 
 function scoreOf(round: Round, holeNumber: number): HoleScore {

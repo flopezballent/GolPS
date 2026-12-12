@@ -7,21 +7,20 @@ export const LatLngSchema = z
   })
   .meta({ id: "LatLng", description: "Coordenada WGS84." });
 
-export const HolePointsSchema = z
-  .object({
-    tee: LatLngSchema.nullable(),
-    green_front: LatLngSchema.nullable(),
-    green_center: LatLngSchema.nullable(),
-    green_back: LatLngSchema.nullable(),
-  })
-  .meta({ id: "HolePoints", description: "Puntos del hoyo: tee y entrada/centro/fondo del green." });
+export const PolygonSchema = z
+  .array(LatLngSchema)
+  .min(3)
+  .meta({ id: "Polygon", description: "Anillo de vértices (sin repetir el primero al final)." });
 
 export const HoleSchema = z
   .object({
     number: z.number().int().min(1).max(18),
     par: z.number().int().min(3).max(6),
     handicap: z.number().int().min(1).max(18).nullable(),
-    points: HolePointsSchema,
+    tee: LatLngSchema.nullable(),
+    green: PolygonSchema.nullable().describe(
+      "Polígono del green. Entrada/centro/fondo se calculan desde la posición del jugador: punto más cercano, centroide y punto más lejano.",
+    ),
   })
   .meta({ id: "Hole" });
 

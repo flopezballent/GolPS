@@ -33,7 +33,7 @@ export default async function HolePage({ params }: PageProps<"/admin/courses/[co
       holesCount={course.holesCount}
       courseLocation={course.location}
       hole={hole}
-      prevHoleGreen={prevHole?.points.green_center ?? null}
+      prevHoleGreen={prevHole?.green ?? null}
       otherHandicaps={otherHandicaps}
     />
   );

@@ -14,15 +14,15 @@ export interface GeoFix extends LatLng {
 
 export type DistanceUnit = "yd" | "m";
 
-/** Puntos geográficos que definen un hoyo. */
-export const HOLE_POINT_KINDS = ["tee", "green_front", "green_center", "green_back"] as const;
-export type HolePointKind = (typeof HOLE_POINT_KINDS)[number];
-
-export type HolePoints = Partial<Record<HolePointKind, LatLng | null>>;
+/** Partes de un hoyo que se cargan en el editor. */
+export const HOLE_PARTS = ["tee", "green"] as const;
+export type HolePart = (typeof HOLE_PARTS)[number];
 
 export interface Hole {
   number: number;
   par: number;
   handicap: number | null;
-  points: HolePoints;
+  tee: LatLng | null;
+  /** Polígono del green (vértices sin repetir el primero), o null si no está cargado. */
+  green: LatLng[] | null;
 }

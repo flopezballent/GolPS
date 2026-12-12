@@ -44,7 +44,10 @@ supabase/
 - **GRANT explícitos.** Los proyectos nuevos de Supabase no dan privilegios automáticos sobre
   tablas nuevas: cada tabla que se agregue necesita sus `grant ... to anon/authenticated` en la
   migración (ver `20261212000002_grants.sql`), además de sus políticas RLS.
-- **Ubicación de la cancha automática:** se recalcula como centroide de los puntos de sus hoyos.
+- **Greens como polígonos** (`hole_features`, tipo `green`; preparada para `bunker` y `water`).
+  Entrada, centro y fondo se calculan en el cliente desde la posición del jugador
+  (`packages/core/src/geo/polygon.ts`): punto del borde más cercano, centroide y punto más lejano.
+- **Ubicación de la cancha automática:** se recalcula como centroide de tees y greens.
 
 ## Requisitos
 
@@ -164,10 +167,10 @@ funcionan sin señal una vez empezada. Sincronización con la cuenta: fase 3.
 
 ## Datos de ejemplo
 
-`supabase/seed.sql` crea el club y la cancha **El Valle de Tandil** (18 hoyos, activa). Los puntos de los
-hoyos son **sintéticos**: están dentro del contorno real de la cancha según OpenStreetMap, pero no
-coinciden con los tees y greens reales, y el par/handicap es genérico (par 72). Corregilos desde el
-editor de hoyos.
+`supabase/seed.sql` crea el club y la cancha **El Valle de Tandil** (18 hoyos, activa). Tees y greens
+son **sintéticos**: están dentro del contorno real de la cancha según OpenStreetMap, pero no coinciden
+con los reales (los greens son polígonos aproximados) y el par/handicap es genérico (par 72).
+Corregilos desde el editor de hoyos.
 
 ## Deploy (Vercel)
 

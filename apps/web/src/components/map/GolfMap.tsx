@@ -40,4 +40,4 @@ function MapPlaceholder() {
   return <div className="absolute inset-0 animate-pulse bg-neutral-700" aria-hidden />;
 }
 
-export type { GolfMapHandle, GolfMapProps, MapMarker, MapLine, MapCircle, MarkerKind, MapPadding } from "./types";
+export type { GolfMapHandle, GolfMapProps, MapMarker, MapLine, MapCircle, MapPolygon, MarkerKind, MapPadding, PolygonKind } from "./types";

@@ -5,7 +5,17 @@ import type { Ref } from "react";
  * Contrato del mapa de GolPS. Independiente del proveedor (Mapbox hoy, Google Maps mañana):
  * ningún componente fuera de `components/map/providers/*` conoce al proveedor.
  */
-export type MarkerKind = "tee" | "green_front" | "green_center" | "green_back" | "player" | "pin";
+export type MarkerKind =
+  | "tee"
+  | "green_front"
+  | "green_center"
+  | "green_back"
+  | "player"
+  | "pin"
+  /** Vértice editable de un polígono. */
+  | "vertex"
+  /** Punto medio de un lado: al arrastrarlo se crea un vértice nuevo. */
+  | "midpoint";
 
 export interface MapMarker {
   id: string;
@@ -16,12 +26,25 @@ export interface MapMarker {
   label?: string;
   /** Resaltado (p. ej. el punto seleccionado en el editor). */
   active?: boolean;
+  /** "dot": punto chico de color centrado en la coordenada (en lugar de chinche). */
+  variant?: "pin" | "dot";
 }
 
 export interface MapLine {
   id: string;
   points: LatLng[];
   dashed?: boolean;
+}
+
+export type PolygonKind = "green" | "bunker" | "water";
+
+export interface MapPolygon {
+  id: string;
+  kind: PolygonKind;
+  /** Anillo sin repetir el primer vértice. */
+  points: LatLng[];
+  /** Resaltado (p. ej. mientras se edita). */
+  active?: boolean;
 }
 
 export interface MapCircle {
@@ -46,9 +69,12 @@ export interface GolfMapProps {
   initialFit?: LatLng[];
   /** Rotación inicial en grados: esa dirección queda hacia arriba (0 = norte). */
   initialBearing?: number;
+  /** Zoom máximo del encuadre inicial (por defecto 18). */
+  fitMaxZoom?: number;
   markers?: MapMarker[];
   lines?: MapLine[];
   circles?: MapCircle[];
+  polygons?: MapPolygon[];
   variant?: "satellite" | "streets";
   /** Margen para encuadres (initialFit y fitPoints), p. ej. para no quedar bajo barras superpuestas. */
   fitPadding?: MapPadding;
@@ -56,6 +82,7 @@ export interface GolfMapProps {
   showControls?: boolean;
   onMarkerDragEnd?: (id: string, position: LatLng) => void;
   onMapClick?: (position: LatLng) => void;
+  onMarkerClick?: (id: string) => void;
   className?: string;
   ref?: Ref<GolfMapHandle>;
 }
@@ -68,4 +95,13 @@ export const MARKER_STYLE: Record<MarkerKind, { bg: string; fg: string; text: st
   green_back: { bg: "#dc2626", fg: "#ffffff", text: "F" },
   player: { bg: "#2563eb", fg: "#ffffff", text: "" },
   pin: { bg: "#16a34a", fg: "#ffffff", text: "●" },
+  vertex: { bg: "#ffffff", fg: "#000000", text: "" },
+  midpoint: { bg: "rgba(255,255,255,.55)", fg: "#000000", text: "" },
+};
+
+/** Colores de polígonos por tipo (compartidos por todas las implementaciones). */
+export const POLYGON_STYLE: Record<PolygonKind, { fill: string; line: string }> = {
+  green: { fill: "#22c55e", line: "#dcfce7" },
+  bunker: { fill: "#fde68a", line: "#fef3c7" },
+  water: { fill: "#38bdf8", line: "#e0f2fe" },
 };

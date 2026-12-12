@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CourseDetailDto, CourseSummaryDto, ListCoursesQuery } from "@golps/contracts";
-import type { HolePointKind, LatLng } from "@golps/core";
+import type { LatLng } from "@golps/core";
 import { fromPg, ServiceError } from "@/server/errors";
 
 // Datos para el flujo del jugador. Lo consume la API REST (web, mobile, relojes).
@@ -38,7 +38,7 @@ export async function listActiveCourses(db: SupabaseClient, q: ListCoursesQuery)
 export async function getCourseForPlay(db: SupabaseClient, courseId: string): Promise<CourseDetailDto> {
   const [courseRes, holesRes] = await Promise.all([
     db.from("courses_v").select("id, name, club_name, city, holes_count, location, is_active").eq("id", courseId).maybeSingle(),
-    db.from("holes_v").select("number, par, handicap, points").eq("course_id", courseId).order("number"),
+    db.from("holes_v").select("number, par, handicap, tee, green").eq("course_id", courseId).order("number"),
   ]);
   if (courseRes.error) throw fromPg(courseRes.error);
   if (!courseRes.data) throw new ServiceError("Cancha no encontrada", "not_found");
@@ -46,7 +46,7 @@ export async function getCourseForPlay(db: SupabaseClient, courseId: string): Pr
   const c = courseRes.data as {
     id: string; name: string; club_name: string | null; city: string | null; holes_count: number; location: LatLng | null;
   };
-  type HoleRow = { number: number; par: number; handicap: number | null; points: Record<HolePointKind, LatLng | null> };
+  type HoleRow = { number: number; par: number; handicap: number | null; tee: LatLng | null; green: LatLng[] | null };
   return {
     id: c.id,
     name: c.name,
@@ -58,12 +58,8 @@ export async function getCourseForPlay(db: SupabaseClient, courseId: string): Pr
       number: h.number,
       par: h.par,
       handicap: h.handicap,
-      points: {
-        tee: h.points.tee ?? null,
-        green_front: h.points.green_front ?? null,
-        green_center: h.points.green_center ?? null,
-        green_back: h.points.green_back ?? null,
-      },
+      tee: h.tee,
+      green: h.green && h.green.length >= 3 ? h.green : null,
     })),
   };
 }

@@ -1,7 +1,8 @@
-import type { Hole, HolePointKind, LatLng } from "@golps/core";
+import type { Hole, LatLng } from "@golps/core";
 
 export interface PointMeta {
-  source?: "map" | "gps" | "seed";
+  /** "approx": green generado automáticamente al migrar desde los 3 puntos. */
+  source?: "map" | "gps" | "seed" | "approx";
   accuracy_m?: number;
   updated_at?: string;
 }
@@ -10,7 +11,8 @@ export interface HoleDetail extends Hole {
   id: string;
   courseId: string;
   isComplete: boolean;
-  pointsMeta: Partial<Record<HolePointKind, PointMeta>>;
+  teeMeta: PointMeta | null;
+  greenMeta: PointMeta | null;
 }
 
 export interface CourseSummary {

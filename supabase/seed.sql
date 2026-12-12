@@ -3,7 +3,8 @@
 --
 -- ⚠️  Los puntos de los hoyos son SINTÉTICOS: están dentro del contorno real de la
 -- cancha según OpenStreetMap (relación 15902182), pero no corresponden a los tees
--- ni greens reales. Pares y handicaps también son genéricos (par 72).
+-- ni greens reales (los greens son polígonos aproximados). Pares y handicaps también son
+-- genéricos (par 72).
 -- Corregilos desde el panel: Admin → El Valle de Tandil → cada hoyo.
 -- =============================================================================
 
@@ -17,10 +18,7 @@ values ('00000000-0000-4000-a000-000000000101', '00000000-0000-4000-a000-0000000
         'El Valle de Tandil', 18, 'Tandil', 'Av. Don Bosco y Ceferino Namuncurá', true)
 on conflict (id) do nothing;
 
-insert into public.holes (course_id, number, par, handicap, tee, green_front, green_center, green_back, points_meta)
-select '00000000-0000-4000-a000-000000000101', v.number, v.par, v.handicap, v.tee, v.gf, v.gc, v.gb,
-       '{"tee":{"source":"seed"},"green_front":{"source":"seed"},"green_center":{"source":"seed"},"green_back":{"source":"seed"}}'::jsonb
-from (values
+with v(number, par, handicap, tee, gf, gc, gb) as (values
   (1, 4, 7, extensions.st_setsrid(extensions.st_makepoint(-59.1035, -37.3695), 4326)::extensions.geography,
       extensions.st_setsrid(extensions.st_makepoint(-59.100026, -37.3694999), 4326)::extensions.geography,
       extensions.st_setsrid(extensions.st_makepoint(-59.0998902, -37.3694999), 4326)::extensions.geography,
@@ -93,5 +91,15 @@ from (values
       extensions.st_setsrid(extensions.st_makepoint(-59.0883811, -37.3738997), 4326)::extensions.geography,
       extensions.st_setsrid(extensions.st_makepoint(-59.0882453, -37.3738997), 4326)::extensions.geography,
       extensions.st_setsrid(extensions.st_makepoint(-59.0881095, -37.3738997), 4326)::extensions.geography)
-) as v(number, par, handicap, tee, gf, gc, gb)
-on conflict (course_id, number) do nothing;
+),
+ins as (
+  insert into public.holes (course_id, number, par, handicap, tee, points_meta)
+  select '00000000-0000-4000-a000-000000000101', v.number, v.par, v.handicap, v.tee, '{"tee":{"source":"seed"}}'::jsonb
+  from v
+  on conflict (course_id, number) do nothing
+  returning id, number
+)
+-- Green aproximado (cápsula entre entrada y fondo); se redibuja en el editor.
+insert into public.hole_features (hole_id, kind, geom, meta)
+select ins.id, 'green', public.approx_green(v.gf, v.gc, v.gb), '{"source":"approx"}'::jsonb
+from ins join v using (number);

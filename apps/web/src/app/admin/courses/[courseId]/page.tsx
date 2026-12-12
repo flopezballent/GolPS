@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { missingPoints } from "@golps/core";
+import { missingParts } from "@golps/core";
 import { updateCourseAction } from "@/app/admin/actions";
 import { CourseForm } from "@/components/admin/CourseForm";
 import { DeleteCourseButton } from "@/components/admin/DeleteCourseButton";
@@ -34,7 +34,7 @@ export default async function CoursePage({ params }: PageProps<"/admin/courses/[
         <h2 className="text-2xl font-black">{t("admin.course.holesTitle")}</h2>
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
           {course.holes.map((h) => {
-            const missing = missingPoints(h);
+            const missing = missingParts(h);
             return (
               <li key={h.id}>
                 <Link
@@ -48,7 +48,7 @@ export default async function CoursePage({ params }: PageProps<"/admin/courses/[
                     {h.handicap ? ` · H${h.handicap}` : ""}
                   </span>
                   <span className={`text-xs font-bold ${h.isComplete ? "text-brand" : "text-warn"}`}>
-                    {h.isComplete ? "✓" : missing.map((k) => t(`points.${k}`).charAt(0)).join(" ")}
+                    {h.isComplete ? "✓" : missing.map((k) => t(`parts.${k}`)).join(" · ")}
                   </span>
                 </Link>
               </li>

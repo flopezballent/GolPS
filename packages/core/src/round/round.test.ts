@@ -23,7 +23,7 @@ const course18: CourseSnapshot = {
   name: "Test 18",
   clubName: "Club",
   holesCount: 18,
-  holes: pars18.map((par, i) => ({ number: i + 1, par, handicap: i + 1, points: {} })),
+  holes: pars18.map((par, i) => ({ number: i + 1, par, handicap: i + 1, tee: null, green: null })),
 };
 const course9: CourseSnapshot = { ...course18, id: "c9", holesCount: 9, holes: course18.holes.slice(0, 9) };
 

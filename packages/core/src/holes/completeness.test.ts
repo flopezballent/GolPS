@@ -1,24 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { incompleteHoles, isHoleComplete, missingPoints } from "./completeness";
+import { destinationPoint } from "../geo/distance";
+import { incompleteHoles, isHoleComplete, missingParts } from "./completeness";
 import type { Hole } from "../types";
 
-const p = { lat: -37.3, lng: -59.1 };
-const full: Hole = { number: 1, par: 4, handicap: 5, points: { tee: p, green_front: p, green_center: p, green_back: p } };
+const c = { lat: -37.3746, lng: -59.1035 };
+const green = Array.from({ length: 8 }, (_, i) => destinationPoint(c, i * 45, 12));
+const full: Hole = { number: 1, par: 4, handicap: 5, tee: destinationPoint(c, 180, 300), green };
 
 describe("completitud de hoyos", () => {
-  it("detecta puntos faltantes", () => {
-    expect(missingPoints(full)).toEqual([]);
-    expect(missingPoints({ points: { tee: p, green_center: null } })).toEqual(["green_front", "green_center", "green_back"]);
+  it("detecta partes faltantes", () => {
+    expect(missingParts(full)).toEqual([]);
+    expect(missingParts({ tee: null, green })).toEqual(["tee"]);
+    expect(missingParts({ tee: full.tee, green: null })).toEqual(["green"]);
+    expect(missingParts({ tee: full.tee, green: green.slice(0, 2) })).toEqual(["green"]);
   });
 
-  it("un hoyo con todos los puntos y par válido está completo", () => {
+  it("un hoyo con tee, green y par válido está completo", () => {
     expect(isHoleComplete(full)).toBe(true);
     expect(isHoleComplete({ ...full, par: 2 })).toBe(false);
-    expect(isHoleComplete({ ...full, points: { ...full.points, tee: null } })).toBe(false);
+    expect(isHoleComplete({ ...full, tee: null })).toBe(false);
   });
 
   it("lista los hoyos incompletos", () => {
-    const holes = [full, { ...full, number: 2, points: {} }, { ...full, number: 3 }];
+    const holes = [full, { ...full, number: 2, green: null }, { ...full, number: 3 }];
     expect(incompleteHoles(holes)).toEqual([2]);
   });
 });

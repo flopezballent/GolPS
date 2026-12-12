@@ -11,13 +11,13 @@ import {
   formatVsPar,
   getScore,
   goToHole,
-  haversineMeters,
+  greenDistances,
   holeOf,
   metersTo,
+  polygonCentroid,
   totals,
   type DistanceUnit,
   type GeoFix,
-  type HolePointKind,
   type LatLng,
   type LocationError,
   type Round,
@@ -63,8 +63,8 @@ export function RoundScreen({ roundId }: { roundId: string }) {
   function go(n: number) {
     update((r, now) => goToHole(r, n, now));
     if (sim && round) {
-      const p = holeOf(round, n)?.points;
-      const start = p?.tee ?? p?.green_center;
+      const h = holeOf(round, n);
+      const start = h?.tee ?? (h?.green && h.green.length >= 3 ? polygonCentroid(h.green) : null);
       if (start) setSim(start);
     }
   }
@@ -100,13 +100,16 @@ export function RoundScreen({ roundId }: { roundId: string }) {
 
   const holeNumber = round.currentHole;
   const hole = holeOf(round, holeNumber);
-  const points = hole?.points ?? {};
+  // `?? null`: rondas guardadas con el formato anterior (3 puntos) no tienen tee/green.
+  const tee = hole?.tee ?? null;
+  const green = hole?.green && hole.green.length >= 3 ? hole.green : null;
+  const greenCenter = green ? polygonCentroid(green) : null;
+  const gd = fix && green ? greenDistances(fix, green) : null;
   const prev = adjacentHole(round, holeNumber, -1);
   const next = adjacentHole(round, holeNumber, 1);
   const index = round.holeOrder.indexOf(holeNumber) + 1;
   const score = getScore(round, holeNumber);
   const tot = totals(round);
-  const dist = (k: HolePointKind) => (fix && points[k] ? haversineMeters(fix, points[k]!) : null);
 
   return (
     <div className="fixed inset-0 flex flex-col bg-black text-white">
@@ -154,13 +157,13 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       {/* ── Distancias ── */}
       <Distances
         holeNumber={holeNumber}
-        onSimulate={points.tee || points.green_center ? () => setSim(points.tee ?? points.green_center!) : undefined}
+        onSimulate={tee || greenCenter ? () => setSim(tee ?? greenCenter) : undefined}
         unit={unit}
         fix={fix}
         geoError={geoError}
-        front={dist("green_front")}
-        center={dist("green_center")}
-        back={dist("green_back")}
+        front={gd?.front.distanceM ?? null}
+        center={gd?.center.distanceM ?? null}
+        back={gd?.back.distanceM ?? null}
       />
 
       {/* ── Golpes y putts ── */}
@@ -206,10 +209,11 @@ export function RoundScreen({ roundId }: { roundId: string }) {
 
       {overlay === "map" ? (
         <RoundMap
-          points={points}
+          tee={tee}
+          green={green}
+          distances={gd}
           fix={fix}
           unit={unit}
-          centerDistance={dist("green_center")}
           holeNumber={holeNumber}
           onMovePlayer={sim ? setSim : undefined}
           onClose={() => setOverlay("none")}

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { HOLE_POINT_KINDS } from "@golps/core";
+import { ringProblem, type RingProblem } from "@golps/core";
 import * as courses from "@/server/services/courses";
 import { ServiceError } from "@/server/errors";
 
@@ -89,12 +89,26 @@ const pointUpdate = latLng
 const holeSchema = z.object({
   par: z.number().int().min(3).max(6),
   handicap: z.number().int().min(1).max(18).nullable(),
-  points: z.partialRecord(z.enum(HOLE_POINT_KINDS), pointUpdate),
+  changes: z.object({
+    tee: pointUpdate.optional(),
+    green: z.array(latLng).min(3, "El green necesita al menos 3 puntos").max(200).nullable().optional(),
+  }),
 });
+
+const RING_PROBLEM_MESSAGES: Record<RingProblem, string> = {
+  too_few_points: "El green necesita al menos 3 puntos",
+  self_intersecting: "El contorno del green se cruza consigo mismo: mové los vértices para que no se crucen",
+  too_small: "El green es demasiado chico (menos de 50 m²)",
+  too_large: "El green es demasiado grande (más de 3000 m²): revisá los vértices",
+  too_long: "El green mide más de 90 m de punta a punta: probablemente hay un vértice fuera de lugar",
+};
 
 export async function saveHoleAction(courseId: string, holeId: string, input: unknown): Promise<ActionResult> {
   const parsed = holeSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
+  const green = parsed.data.changes.green;
+  const problem = green ? ringProblem(green) : null;
+  if (problem) return { ok: false, error: RING_PROBLEM_MESSAGES[problem] };
   try {
     await courses.saveHole(holeId, parsed.data);
   } catch (e) {

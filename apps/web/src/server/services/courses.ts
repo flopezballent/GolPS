@@ -1,5 +1,5 @@
 import "server-only";
-import type { HolePointKind, LatLng } from "@golps/core";
+import type { LatLng } from "@golps/core";
 import type { ClubWithCourses, CourseDetail, CourseSummary, HoleDetail, PointMeta } from "@/lib/domain";
 import { createClient } from "@/lib/supabase/server";
 import { isSuperadmin, requireUser } from "@/server/auth";
@@ -26,13 +26,15 @@ interface HoleRow {
   number: number;
   par: number;
   handicap: number | null;
-  points: Record<HolePointKind, LatLng | null>;
-  points_meta: Partial<Record<HolePointKind, PointMeta>>;
+  tee: LatLng | null;
+  green: LatLng[] | null;
+  tee_meta: PointMeta | null;
+  green_meta: PointMeta | null;
   is_complete: boolean;
 }
 
 const COURSE_COLS = "id, club_id, club_name, name, holes_count, city, address, is_active, location";
-const HOLE_COLS = "id, course_id, number, par, handicap, points, points_meta, is_complete";
+const HOLE_COLS = "id, course_id, number, par, handicap, tee, green, tee_meta, green_meta, is_complete";
 
 function toCourse(r: CourseRow, completeHoles: number): CourseSummary {
   return {
@@ -56,8 +58,10 @@ function toHole(r: HoleRow): HoleDetail {
     number: r.number,
     par: r.par,
     handicap: r.handicap,
-    points: r.points,
-    pointsMeta: r.points_meta ?? {},
+    tee: r.tee,
+    green: r.green,
+    teeMeta: r.tee_meta,
+    greenMeta: r.green_meta,
     isComplete: r.is_complete,
   };
 }
@@ -184,8 +188,11 @@ export type PointUpdate = (LatLng & { source?: "map" | "gps"; accuracy_m?: numbe
 export interface HoleInput {
   par: number;
   handicap: number | null;
-  /** Solo los puntos presentes se modifican; null borra el punto. */
-  points: Partial<Record<HolePointKind, PointUpdate>>;
+  /** Solo se modifican las claves presentes; null borra. */
+  changes: {
+    tee?: PointUpdate;
+    green?: LatLng[] | null;
+  };
 }
 
 export async function saveHole(holeId: string, input: HoleInput): Promise<void> {
@@ -194,7 +201,7 @@ export async function saveHole(holeId: string, input: HoleInput): Promise<void> 
     p_hole_id: holeId,
     p_par: input.par,
     p_handicap: input.handicap,
-    p_points: input.points,
+    p_changes: input.changes,
   });
   if (error) throw fromPg(error, "No se pudo guardar el hoyo");
 }

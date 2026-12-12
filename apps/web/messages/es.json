@@ -80,8 +80,6 @@
     "editPoints": "Editar puntos",
     "preview": "Vista del jugador",
     "placeHint": "Elegí un punto y tocá el mapa para ubicarlo. También podés arrastrar los marcadores.",
-    "missing": "Faltan: {points}",
-    "remove": "Quitar punto",
     "fitHole": "Encuadrar hoyo",
     "source": {
       "map": "Marcado en mapa",
@@ -91,21 +89,33 @@
     "previewHint": "Tocá el mapa o arrastrá el punto azul para mover al jugador.",
     "duplicateHandicap": "El handicap {handicap} ya lo usa el hoyo {other}.",
     "lengthFromTee": "Largo desde el tee: {distance}",
-    "addPoint": "Ubicar {point} en la mira",
-    "deletePoint": "Quitar {point}",
     "crosshairHint": "Mové el mapa hasta que la mira quede sobre el punto y tocá +",
     "parHcp": "Par {par} · Hcp {hcp}",
     "editParHcp": "Editar par y handicap",
     "backToCourse": "Volver a la cancha",
     "editMode": "Editar",
     "selectPoint": "Elegí qué punto editar",
-    "notPlaced": "sin ubicar"
-  },
-  "points": {
-    "tee": "Tee",
-    "green_front": "Entrada",
-    "green_center": "Centro",
-    "green_back": "Fondo"
+    "notPlaced": "sin ubicar",
+    "placeTee": "Ubicar el tee en la mira",
+    "deleteTee": "Quitar el tee",
+    "addVertex": "Agregar un vértice del green en la mira",
+    "deleteVertex": "Borrar el vértice elegido",
+    "deleteLastVertex": "Borrar el último vértice",
+    "greenVertices": "{count, plural, one {# vértice} other {# vértices}}",
+    "greenHint": "Recorré el borde del green: mové el mapa y tocá + en cada punto del contorno (mínimo 3).",
+    "greenApprox": "Green aproximado (generado desde los puntos anteriores): ajustalo al green real.",
+    "vertexSelected": "Vértice elegido: arrastralo, borralo con el tacho o tocá + para agregar uno después.",
+    "greenTooFew": "El green necesita al menos 3 vértices (o borralo entero).",
+    "clearGreen": "Borrar todo el green",
+    "clearGreenConfirm": "¿Borrar todos los vértices del green?",
+    "ringProblem": {
+      "too_few_points": "Faltan vértices (mínimo 3).",
+      "self_intersecting": "El contorno se cruza consigo mismo: mové los vértices.",
+      "too_small": "Muy chico para un green (menos de 50 m²).",
+      "too_large": "Muy grande para un green (más de 3000 m²).",
+      "too_long": "Mide más de 90 m de punta a punta: hay un vértice fuera de lugar."
+    },
+    "fitGreen": "Encuadrar green"
   },
   "distances": {
     "front": "Entrada",
@@ -167,5 +177,9 @@
     "simExit": "tocá para salir",
     "simMapHint": "Modo prueba: tocá el mapa para moverte",
     "strokesHint": "incluye putts"
+  },
+  "parts": {
+    "tee": "Tee",
+    "green": "Green"
   }
 }

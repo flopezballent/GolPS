@@ -117,16 +117,21 @@ export function createGlGolfMap(adapter: GlAdapter) {
         OVERLAY_LAYERS.forEach((layer) => map.addLayer(layer));
         // Los créditos compactos arrancan desplegados y se pliegan al mover el mapa; en un mapa
         // fijo nunca se moverían, así que los plegamos al cargar (queda el ícono ⓘ).
-        if (compactAttribution) {
-          el.querySelectorAll<HTMLElement>("[class*='compact-show']").forEach((n) =>
-            n.classList.forEach((c) => c.endsWith("compact-show") && n.classList.remove(c)),
-          );
-        }
+        if (compactAttribution) collapseAttribution();
         setLoaded(true);
       });
       mapRef.current = map;
+      // Los créditos compactos arrancan desplegados y se despliegan de nuevo en cada resize; en un
+      // mapa fijo nunca se plegarían solos, así que los plegamos nosotros (queda el ícono ⓘ).
+      const collapseAttribution = () =>
+        el.querySelectorAll<HTMLElement>("[class*='compact-show']").forEach((n) =>
+          [...n.classList].forEach((c) => c.endsWith("compact-show") && n.classList.remove(c)),
+        );
       // Los SDKs solo escuchan el resize de la ventana; el contenedor puede cambiar por layout.
-      const resizeObserver = new ResizeObserver(() => map.resize());
+      const resizeObserver = new ResizeObserver(() => {
+        map.resize();
+        if (compactAttribution) requestAnimationFrame(collapseAttribution);
+      });
       resizeObserver.observe(containerRef.current);
       const markerMap = markerRefs.current;
       return () => {

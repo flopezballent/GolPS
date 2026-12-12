@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { haversineMeters, holeBearing, polygonCentroid, type GeoFix, type GreenDistances, type LatLng } from "@golps/core";
-import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPadding, type MapPolygon } from "@/components/map/GolfMap";
+import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 
 /** Más allá de esto no encuadramos al jugador (el mapa mostraría kilómetros). */
 const NEAR_M = 800;
@@ -16,18 +16,36 @@ export function HoleMiniMap({
   green,
   fix,
   distances,
-  padding,
+  fadeRight = 0.42,
   className = "",
 }: {
   tee: LatLng | null;
   green: LatLng[] | null;
   fix: GeoFix | null;
   distances: GreenDistances | null;
-  /** Margen del encuadre (p. ej. más a la derecha, donde el mapa se funde con las distancias). */
-  padding: MapPadding;
+  /** Fracción del ancho (a la derecha) que queda bajo el fundido: el encuadre la evita. */
+  fadeRight?: number;
   className?: string;
 }) {
   const mapRef = useRef<GolfMapHandle>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Tamaño real del contenedor: el margen se calcula sobre él (no sobre la ventana al cargar),
+  // y cada cambio de tamaño (girar el teléfono, barra del navegador, DevTools) reencuadra.
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry!.contentRect;
+      setSize((s) => (s && Math.abs(s.w - width) < 1 && Math.abs(s.h - height) < 1 ? s : { w: width, h: height }));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const padding = useMemo(
+    () => ({ top: 28, bottom: 48, left: 18, right: Math.round((size?.w ?? 240) * fadeRight) }),
+    [size?.w, fadeRight],
+  );
   const player = useMemo(() => (fix ? { lat: fix.lat, lng: fix.lng } : null), [fix]);
   const centroid = useMemo(() => (green ? polygonCentroid(green) : null), [green]);
   const near = !!(player && centroid && haversineMeters(player, centroid) < NEAR_M);
@@ -42,17 +60,21 @@ export function HoleMiniMap({
     return { points: holePts, bearing: holeBearing(tee, centroid) };
   }, [near, player, green, tee, centroid]);
 
-  // Reencuadrar solo si el jugador se movió > 2 m o el rumbo cambió > 3°: evita que tiemble.
-  const last = useRef<{ p: LatLng | null; bearing: number } | null>(null);
+  // Reencuadrar si el jugador se movió > 2 m, el rumbo cambió > 3° o cambió el tamaño del mapa
+  // (evita que tiemble con el ruido del GPS, pero nunca queda mirando a otro lado).
+  const last = useRef<{ p: LatLng | null; bearing: number; size: string } | null>(null);
   useEffect(() => {
-    if (view.points.length < 2) return;
+    if (view.points.length < 2 || !size) return;
+    const sizeKey = `${Math.round(size.w)}x${Math.round(size.h)}`;
     const prev = last.current;
+    const resized = !prev || prev.size !== sizeKey;
     const moved = !prev || !player || !prev.p ? true : haversineMeters(prev.p, player) > 2;
     const turned = !prev || Math.abs(((view.bearing - prev.bearing + 540) % 360) - 180) > 3;
-    if (!moved && !turned) return;
-    last.current = { p: player, bearing: view.bearing };
-    mapRef.current?.fitPoints(view.points, { bearing: view.bearing, padding, maxZoom: 19, animate: prev != null });
-  }, [view, player, padding]);
+    if (!resized && !moved && !turned) return;
+    if (!mapRef.current) return; // el mapa todavía no montó: el encuadre inicial lo resuelve
+    last.current = { p: player, bearing: view.bearing, size: sizeKey };
+    mapRef.current.fitPoints(view.points, { bearing: view.bearing, padding, maxZoom: 19, animate: !!prev && !resized });
+  }, [view, player, padding, size]);
 
   const markers = useMemo<MapMarker[]>(() => {
     const ms: MapMarker[] = [];
@@ -74,10 +96,10 @@ export function HoleMiniMap({
     return [{ id: "aim", points: [player, end], dashed: true }];
   }, [player, near, centroid, distances]);
 
-  if (view.points.length < 2) return <div className={`bg-neutral-900 ${className}`} aria-hidden />;
+  if (view.points.length < 2) return <div ref={boxRef} className={`bg-neutral-900 ${className}`} aria-hidden />;
 
   return (
-    <div className={`pointer-events-none ${className}`} aria-hidden>
+    <div ref={boxRef} className={`pointer-events-none ${className}`} aria-hidden>
       <GolfMap
         ref={mapRef}
         className="absolute inset-0"

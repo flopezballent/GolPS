@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   accuracyLevel,
@@ -51,12 +51,6 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       alive = false;
     };
   }, [roundId]);
-
-  // Margen del minimapa: más a la derecha, donde se funde con las distancias.
-  const miniMapPadding = useMemo(() => {
-    const w = typeof window === "undefined" ? 375 : window.innerWidth * 0.64;
-    return { top: 28, bottom: 48, left: 18, right: Math.round(w * 0.42) };
-  }, []);
 
   /** Aplica un cambio a la ronda y lo persiste en el dispositivo. */
   function update(fn: (r: Round, now: number) => Round) {
@@ -168,10 +162,9 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           green={green}
           fix={fix}
           distances={gd}
-          padding={miniMapPadding}
           className="absolute inset-y-0 left-0 w-[64%]"
         />
-        <div className="pointer-events-none absolute inset-y-0 left-[30%] w-[34%] bg-gradient-to-r from-transparent via-black/70 to-black" aria-hidden />
+        <div className="pointer-events-none absolute inset-y-0 left-[30%] w-[36%] bg-gradient-to-r from-transparent via-black/70 via-60% to-black to-90%" aria-hidden />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-black to-transparent" aria-hidden />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-black to-transparent" aria-hidden />
         <Distances

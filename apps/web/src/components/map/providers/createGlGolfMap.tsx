@@ -4,7 +4,7 @@
 // Cada proveedor concreto solo aporta la librería y el estilo base.
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import type { FeatureCollection } from "geojson";
-import { boundsOf } from "@golps/core";
+import { fitRotated, type Padding } from "@golps/core";
 import type { GolfMapProps, MapPadding } from "../types";
 import { circlesGeoJSON, linesGeoJSON, markerAnchor, OVERLAY_LAYERS, styleMarkerEl, toLngLat, type MarkerAnchor } from "./shared";
 
@@ -30,8 +30,8 @@ interface GlMap {
   addSource(id: string, source: { type: "geojson"; data: FeatureCollection }): unknown;
   addLayer(layer: unknown): unknown;
   getSource(id: string): unknown;
-  easeTo(opts: { center: LngLatTuple; zoom?: number }): unknown;
-  fitBounds(b: [LngLatTuple, LngLatTuple], opts: { padding: MapPadding; maxZoom: number }): unknown;
+  easeTo(opts: { center: LngLatTuple; zoom?: number; bearing?: number }): unknown;
+  getBearing(): number;
   getCenter(): { lat: number; lng: number };
   resize(): unknown;
   remove(): void;
@@ -43,13 +43,16 @@ export interface GlAdapter {
     variant: "satellite" | "streets";
     center: LngLatTuple;
     zoom: number;
-    bounds?: [LngLatTuple, LngLatTuple];
-    fitPadding: MapPadding;
+    bearing: number;
   }): GlMap;
   createMarker(el: HTMLElement, draggable: boolean, anchor: MarkerAnchor): GlMarker;
   createNavigationControl(): unknown;
   /** Si devuelve un nodo, se muestra en lugar del mapa (p. ej. falta configuración). */
   unavailable?(): ReactNode | null;
+}
+
+function toPadding(p: MapPadding): Padding {
+  return typeof p === "number" ? { top: p, right: p, bottom: p, left: p } : p;
 }
 
 export function createGlGolfMap(adapter: GlAdapter) {
@@ -58,6 +61,7 @@ export function createGlGolfMap(adapter: GlAdapter) {
     initialCenter,
     initialZoom = 16,
     initialFit,
+    initialBearing = 0,
     markers = [],
     lines = [],
     circles = [],
@@ -81,14 +85,17 @@ export function createGlGolfMap(adapter: GlAdapter) {
     // Inicialización (una vez).
     useEffect(() => {
       if (!containerRef.current) return;
-      const fit = initialFit && boundsOf(initialFit);
+      const el = containerRef.current;
+      // Encuadre propio (fitRotated): con el mapa rotado, fitBounds dejaría espacio vacío.
+      const cam = initialFit?.length
+        ? fitRotated(initialFit, initialBearing, { width: el.clientWidth, height: el.clientHeight }, toPadding(fitPadding))
+        : null;
       const map = adapter.createMap({
-        container: containerRef.current,
+        container: el,
         variant,
-        center: toLngLat(initialCenter),
-        zoom: initialZoom,
-        bounds: fit ? [toLngLat(fit.sw), toLngLat(fit.ne)] : undefined,
-        fitPadding,
+        center: toLngLat(cam?.center ?? initialCenter),
+        zoom: cam?.zoom ?? initialZoom,
+        bearing: initialBearing,
       });
       if (showControls) map.addControl(adapter.createNavigationControl(), "top-right");
       map.on("click", (e) => callbacks.current.onMapClick?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
@@ -164,12 +171,14 @@ export function createGlGolfMap(adapter: GlAdapter) {
         mapRef.current?.easeTo({ center: toLngLat(position), ...(zoom != null ? { zoom } : {}) });
       },
       fitPoints(points, opts) {
-        const b = boundsOf(points);
-        if (!b || !mapRef.current) return;
-        mapRef.current.fitBounds([toLngLat(b.sw), toLngLat(b.ne)], {
-          padding: opts?.padding ?? fitPadding,
+        const map = mapRef.current;
+        const el = containerRef.current;
+        if (!map || !el) return;
+        const bearing = map.getBearing();
+        const cam = fitRotated(points, bearing, { width: el.clientWidth, height: el.clientHeight }, toPadding(opts?.padding ?? fitPadding), {
           maxZoom: opts?.maxZoom ?? 18,
         });
+        if (cam) map.easeTo({ center: toLngLat(cam.center), zoom: cam.zoom, bearing });
       },
       getCenter() {
         const c = mapRef.current?.getCenter();

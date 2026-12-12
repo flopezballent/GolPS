@@ -12,14 +12,14 @@ const STYLES = {
 };
 
 const adapter: GlAdapter = {
-  createMap({ container, variant, center, zoom, bounds, fitPadding }) {
+  createMap({ container, variant, center, zoom, bearing }) {
     mapboxgl.accessToken = env.mapboxToken;
     const map = new mapboxgl.Map({
       container,
       style: STYLES[variant],
       center,
       zoom,
-      ...(bounds ? { bounds, fitBoundsOptions: { padding: fitPadding, maxZoom: 18 } } : {}),
+      bearing,
       // Sin rotación ni inclinación: el norte siempre arriba (menos confuso al marcar puntos).
       dragRotate: false,
       pitchWithRotate: false,

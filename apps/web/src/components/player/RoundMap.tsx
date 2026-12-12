@@ -2,7 +2,16 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { HOLE_POINT_KINDS, metersTo, type DistanceUnit, type GeoFix, type HolePoints, type LatLng } from "@golps/core";
+import {
+  haversineMeters,
+  HOLE_POINT_KINDS,
+  holeBearing,
+  metersTo,
+  type DistanceUnit,
+  type GeoFix,
+  type HolePoints,
+  type LatLng,
+} from "@golps/core";
 import { GolfMap, type MapCircle, type MapLine, type MapMarker } from "@/components/map/GolfMap";
 
 /** Mapa satelital del hoyo con la posición del jugador (a pantalla completa). */
@@ -46,9 +55,13 @@ export function RoundMap({
     [fix],
   );
 
-  // Encuadre inicial: hoyo completo; si el jugador está cerca (< 700 m), lo incluye.
-  const fitPoints = player && points.green_center && holePoints.length ? [...holePoints, player] : holePoints;
-  const center = points.green_center ?? player ?? holePoints[0] ?? { lat: -38.4, lng: -63.6 };
+  // Orientación fija por hoyo: tee abajo, green arriba (como en los relojes de golf).
+  const green = points.green_center ?? points.green_front ?? points.green_back;
+  const bearing = holeBearing(points.tee ?? player, green);
+  // Encuadre: el hoyo completo; el jugador solo si está cerca (si no, el mapa mostraría kilómetros).
+  const playerNear = player && green ? haversineMeters(player, green) < 800 : false;
+  const fitPoints = playerNear && player ? [...holePoints, player] : holePoints;
+  const center = green ?? player ?? holePoints[0] ?? { lat: -38.4, lng: -63.6 };
 
   return (
     <div className="fixed inset-0 z-40 bg-black">
@@ -58,7 +71,8 @@ export function RoundMap({
         initialCenter={center}
         initialZoom={17}
         initialFit={fitPoints.length >= 2 ? fitPoints : undefined}
-        fitPadding={{ top: 110, bottom: 60, left: 40, right: 40 }}
+        initialBearing={bearing}
+        fitPadding={{ top: 170, bottom: 70, left: 50, right: 50 }}
         markers={markers}
         lines={lines}
         circles={circles}

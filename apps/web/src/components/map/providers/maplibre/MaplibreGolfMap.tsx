@@ -49,7 +49,7 @@ function configureWorker() {
 }
 
 const adapter: GlAdapter = {
-  createMap({ container, variant, center, zoom, bounds, fitPadding }) {
+  createMap({ container, variant, center, zoom, bearing }) {
     configureWorker();
     const map = new maplibregl.Map({
       container,
@@ -57,7 +57,7 @@ const adapter: GlAdapter = {
       center,
       zoom,
       maxZoom: 20,
-      ...(bounds ? { bounds, fitBoundsOptions: { padding: fitPadding, maxZoom: 18 } } : {}),
+      bearing,
       // Sin rotación ni inclinación: el norte siempre arriba (menos confuso al marcar puntos).
       dragRotate: false,
       pitchWithRotate: false,

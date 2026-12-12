@@ -44,6 +44,8 @@ export interface GolfMapProps {
   initialZoom?: number;
   /** Encuadre inicial: si se pasa, tiene prioridad sobre center/zoom. */
   initialFit?: LatLng[];
+  /** Rotación inicial en grados: esa dirección queda hacia arriba (0 = norte). */
+  initialBearing?: number;
   markers?: MapMarker[];
   lines?: MapLine[];
   circles?: MapCircle[];

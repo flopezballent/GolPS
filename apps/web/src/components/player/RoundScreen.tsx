@@ -18,6 +18,7 @@ import {
   type DistanceUnit,
   type GeoFix,
   type HolePointKind,
+  type LatLng,
   type LocationError,
   type Round,
 } from "@golps/core";
@@ -36,8 +37,11 @@ export function RoundScreen({ roundId }: { roundId: string }) {
   const [round, setRound] = useState<Round | null | undefined>(undefined);
   const [overlay, setOverlay] = useState<Overlay>("none");
   const [unit] = useUnit();
-  const { fix, error: geoError } = useLocation(round?.status === "in_progress");
+  const { fix: gpsFix, error: geoError } = useLocation(round?.status === "in_progress");
   useWakeLock(round?.status === "in_progress");
+  // Modo prueba: posición simulada (para ver la cancha sin estar ahí, p. ej. al mostrársela a un club).
+  const [sim, setSim] = useState<LatLng | null>(null);
+  const fix: GeoFix | null = sim ? { ...sim, accuracyM: 3, timestamp: 0 } : gpsFix;
 
   useEffect(() => {
     let alive = true;
@@ -53,6 +57,16 @@ export function RoundScreen({ roundId }: { roundId: string }) {
     const next = fn(round, Date.now());
     setRound(next);
     void saveRound(next);
+  }
+
+  /** Cambia de hoyo; en modo prueba, el jugador simulado salta al tee del hoyo nuevo. */
+  function go(n: number) {
+    update((r, now) => goToHole(r, n, now));
+    if (sim && round) {
+      const p = holeOf(round, n)?.points;
+      const start = p?.tee ?? p?.green_center;
+      if (start) setSim(start);
+    }
   }
 
   if (round === undefined) return <div className="fixed inset-0 bg-black" aria-busy />;
@@ -73,7 +87,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         round={round}
         onClose={round.status === "finished" ? undefined : () => setOverlay("none")}
         onGoToHole={(n) => {
-          update((r, now) => goToHole(r, n, now));
+          go(n);
           setOverlay("none");
         }}
         onFinish={(r) => {
@@ -101,7 +115,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         <NavButton
           label={t("hole") + " " + (prev ?? "")}
           disabled={prev == null}
-          onClick={() => prev != null && update((r, now) => goToHole(r, prev, now))}
+          onClick={() => prev != null && go(prev)}
         >
           <IconChevronLeft width={36} height={36} />
         </NavButton>
@@ -116,7 +130,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           </p>
         </div>
         {next != null ? (
-          <NavButton label={t("hole") + " " + next} onClick={() => update((r, now) => goToHole(r, next, now))}>
+          <NavButton label={t("hole") + " " + next} onClick={() => go(next)}>
             <IconChevronRight width={36} height={36} />
           </NavButton>
         ) : (
@@ -128,9 +142,19 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         )}
       </header>
 
+      {sim ? (
+        <button
+          onClick={() => setSim(null)}
+          className="mx-3 mt-2 min-h-9 rounded-lg bg-amber-400 px-3 text-xs font-black uppercase tracking-wide text-black"
+        >
+          {t("simBadge")} · {t("simExit")}
+        </button>
+      ) : null}
+
       {/* ── Distancias ── */}
       <Distances
         holeNumber={holeNumber}
+        onSimulate={points.tee || points.green_center ? () => setSim(points.tee ?? points.green_center!) : undefined}
         unit={unit}
         fix={fix}
         geoError={geoError}
@@ -186,6 +210,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           unit={unit}
           centerDistance={dist("green_center")}
           holeNumber={holeNumber}
+          onMovePlayer={sim ? setSim : undefined}
           onClose={() => setOverlay("none")}
         />
       ) : null}
@@ -223,6 +248,7 @@ const FAR_THRESHOLD = 999;
 
 function Distances({
   holeNumber,
+  onSimulate,
   unit,
   fix,
   geoError,
@@ -231,6 +257,8 @@ function Distances({
   back,
 }: {
   holeNumber: number;
+  /** Si se pasa, ofrece "simular que estoy en el tee" cuando no hay distancias útiles. */
+  onSimulate?: () => void;
   unit: DistanceUnit;
   fix: GeoFix | null;
   geoError: LocationError | null;
@@ -253,6 +281,7 @@ function Distances({
           {denied ? t("player.gpsDenied") : geoError ? t("player.gpsUnavailable") : t("player.waitingGps")}
         </p>
         {denied ? <p className="text-neutral-400">{t("player.gpsDeniedHelp")}</p> : null}
+        {geoError && onSimulate ? <SimulateButton onClick={onSimulate} /> : null}
       </section>
     );
   }
@@ -273,6 +302,7 @@ function Distances({
         <p className="text-6xl font-black tabular">{t("player.km", { distance: km })}</p>
         <p className="text-neutral-400">{t("player.farHelp")}</p>
         {gpsPill}
+        {onSimulate ? <SimulateButton onClick={onSimulate} /> : null}
       </section>
     );
   }
@@ -339,5 +369,14 @@ function Counter({
         +
       </button>
     </div>
+  );
+}
+
+function SimulateButton({ onClick }: { onClick: () => void }) {
+  const t = useTranslations("player");
+  return (
+    <button onClick={onClick} className="mt-4 min-h-14 rounded-2xl border-2 border-amber-400 px-5 text-lg font-black text-amber-300 active:bg-neutral-900">
+      {t("simulate")}
+    </button>
   );
 }

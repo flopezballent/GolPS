@@ -161,6 +161,10 @@
     "holesPlayed": "{count, plural, one {# hoyo jugado} other {# hoyos jugados}}",
     "back": "Volver",
     "farTitle": "Estás lejos del hoyo {hole}",
-    "farHelp": "Las distancias aparecen cuando estés en la cancha."
+    "farHelp": "Las distancias aparecen cuando estés en la cancha.",
+    "simulate": "Simular que estoy en el tee",
+    "simBadge": "Modo prueba",
+    "simExit": "tocá para salir",
+    "simMapHint": "Modo prueba: tocá el mapa para moverte"
   }
 }

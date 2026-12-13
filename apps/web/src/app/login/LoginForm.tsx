@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
+import { GoogleLogo } from "@/components/ui/Icons";
 import { createClient } from "@/lib/supabase/client";
 
 export function LoginForm({ next, initialError }: { next: string; initialError: string | null }) {
@@ -119,6 +120,10 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
         <hr className="flex-1 border-cream/25" />
       </div>
       <Button type="button" variant="outline" className="h-14 text-[17px]" onClick={google}>
+        {/* Logo sobre círculo blanco: la "G" de Google se ve bien sobre cualquier fondo */}
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white">
+          <GoogleLogo size={18} />
+        </span>
         {t("google")}
       </Button>
     </div>

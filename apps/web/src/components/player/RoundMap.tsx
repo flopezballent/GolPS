@@ -15,6 +15,7 @@ import {
 import { Crosshair } from "@/components/map/Crosshair";
 import { GolfMap, type MapCircle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { IconChevronLeft } from "@/components/ui/Icons";
+import { NO_SHOTS, shotPath } from "./HoleMiniMap";
 
 /** Mapa satelital del hoyo con la posición del jugador (a pantalla completa, tee abajo y green arriba). */
 export function RoundMap({
@@ -27,6 +28,7 @@ export function RoundMap({
   par,
   onClose,
   onMovePlayer,
+  shots = NO_SHOTS,
 }: {
   tee: LatLng | null;
   green: LatLng[] | null;
@@ -39,6 +41,8 @@ export function RoundMap({
   onClose: () => void;
   /** Modo prueba: tocar el mapa o arrastrar el punto azul mueve al jugador. */
   onMovePlayer?: (p: LatLng) => void;
+  /** Golpes marcados en el hoyo (en orden). */
+  shots?: LatLng[];
 }) {
   const t = useTranslations();
   // Mira: distancia desde el jugador hasta el centro del mapa (se mide moviendo el mapa).
@@ -56,9 +60,10 @@ export function RoundMap({
       ms.push({ id: "back", kind: "green_back", position: distances.back.point, variant: "dot" });
     }
     if (centroid) ms.push({ id: "center", kind: "green_center", position: centroid, variant: "dot" });
+    shots.forEach((p, i) => ms.push({ id: `shot-${i}`, kind: "shot", position: p, label: String(i + 1) }));
     if (player) ms.push({ id: "player", kind: "player", position: player, draggable: !!onMovePlayer });
     return ms;
-  }, [tee, distances, playerNear, centroid, player, onMovePlayer]);
+  }, [tee, distances, playerNear, centroid, player, onMovePlayer, shots]);
 
   const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
 
@@ -66,9 +71,9 @@ export function RoundMap({
   const lines = useMemo<MapLine[]>(
     () =>
       player && centroid && playerNear
-        ? [{ id: "aim", points: [player, distances?.method === "line" ? distances.back.point : centroid], dashed: true }]
-        : [],
-    [player, centroid, playerNear, distances],
+        ? [{ id: "aim", points: [player, distances?.method === "line" ? distances.back.point : centroid], dashed: true }, ...shotPath(shots, player)]
+        : shotPath(shots, null),
+    [player, centroid, playerNear, distances, shots],
   );
 
   const circles = useMemo<MapCircle[]>(

@@ -9,12 +9,23 @@ export interface CourseSnapshot {
   holes: Hole[];
 }
 
+/** Posición desde la que se pegó un golpe (GPS del teléfono al tocar "Marcar golpe"). */
+export interface ShotMark {
+  lat: number;
+  lng: number;
+  /** Precisión del GPS en metros al marcar (null si no se conoce). */
+  accuracyM: number | null;
+  at: number;
+}
+
 export interface HoleScore {
   holeNumber: number;
   /** Par al momento de jugar (si el club lo cambia después, el historial no se altera). */
   par: number;
   strokes: number;
   putts: number;
+  /** Golpes marcados con ubicación, en orden (opcional: rondas anteriores no lo tienen). */
+  shots?: ShotMark[];
   updatedAt: number;
 }
 
@@ -99,11 +110,21 @@ function withScore(round: Round, s: HoleScore, now: number): Round {
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
+/**
+ * Las marcas son golpes que no son putts: nunca puede haber más marcas que golpes − putts.
+ * Si se restan golpes por debajo de eso, se descartan las últimas marcas.
+ */
+function fitShots(s: HoleScore): HoleScore {
+  if (!s.shots?.length) return s;
+  const max = Math.max(0, s.strokes - s.putts);
+  return s.shots.length > max ? { ...s, shots: s.shots.slice(0, max) } : s;
+}
+
 /** Suma/resta golpes. Los putts nunca superan a los golpes. */
 export function addStrokes(round: Round, holeNumber: number, delta: number, now: number): Round {
   const s = scoreOf(round, holeNumber);
   const strokes = clamp(s.strokes + delta, 0, MAX_STROKES);
-  return withScore(round, { ...s, strokes, putts: Math.min(s.putts, strokes) }, now);
+  return withScore(round, fitShots({ ...s, strokes, putts: Math.min(s.putts, strokes) }), now);
 }
 
 /**
@@ -115,7 +136,27 @@ export function addPutts(round: Round, holeNumber: number, delta: number, now: n
   const putts = clamp(s.putts + delta, 0, MAX_STROKES);
   const applied = putts - s.putts;
   const strokes = clamp(s.strokes + applied, putts, MAX_STROKES);
-  return withScore(round, { ...s, putts: Math.min(putts, strokes), strokes }, now);
+  return withScore(round, fitShots({ ...s, putts: Math.min(putts, strokes), strokes }), now);
+}
+
+/** "Marcar golpe": suma un golpe y guarda desde dónde se pegó. */
+export function markShot(round: Round, holeNumber: number, at: Omit<ShotMark, "at">, now: number): Round {
+  const s = scoreOf(round, holeNumber);
+  if (s.strokes >= MAX_STROKES) return round;
+  const mark: ShotMark = { lat: at.lat, lng: at.lng, accuracyM: at.accuracyM, at: now };
+  return withScore(round, { ...s, strokes: s.strokes + 1, shots: [...(s.shots ?? []), mark] }, now);
+}
+
+/** Deshace la última marca del hoyo (y el golpe que sumó). */
+export function undoLastShot(round: Round, holeNumber: number, now: number): Round {
+  const s = scoreOf(round, holeNumber);
+  if (!s.shots?.length) return round;
+  const strokes = Math.max(0, s.strokes - 1);
+  return withScore(round, { ...s, strokes, putts: Math.min(s.putts, strokes), shots: s.shots.slice(0, -1) }, now);
+}
+
+export function shotsOf(round: Round, holeNumber: number): ShotMark[] {
+  return round.scores[holeNumber]?.shots ?? [];
 }
 
 export function getScore(round: Round, holeNumber: number): HoleScore {

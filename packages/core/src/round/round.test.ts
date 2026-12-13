@@ -11,9 +11,12 @@ import {
   getScore,
   goToHole,
   isHoleScored,
+  markShot,
   MAX_STROKES,
   playOrder,
+  shotsOf,
   totals,
+  undoLastShot,
   type CourseSnapshot,
 } from "./round";
 
@@ -155,3 +158,45 @@ describe("formatVsPar", () => {
     expect(formatVsPar(-2)).toBe("−2");
   });
 });
+
+describe("marcar golpes", () => {
+  const p = (lat: number) => ({ lat, lng: -59.13, accuracyM: 4 });
+  const r0 = createRound({ id: "s1", course: course18, now: 0 });
+
+  it("marcar suma un golpe y guarda la posición", () => {
+    const r = markShot(markShot(r0, 1, p(-37.1), 10), 1, p(-37.2), 20);
+    expect(getScore(r, 1).strokes).toBe(2);
+    expect(shotsOf(r, 1).map((m) => m.lat)).toEqual([-37.1, -37.2]);
+    expect(shotsOf(r, 1)[1]!.at).toBe(20);
+    expect(shotsOf(r, 2)).toEqual([]);
+  });
+
+  it("los golpes con + no agregan marcas", () => {
+    const r = addStrokes(markShot(r0, 1, p(-37.1), 10), 1, 1, 20);
+    expect(getScore(r, 1).strokes).toBe(2);
+    expect(shotsOf(r, 1)).toHaveLength(1);
+  });
+
+  it("deshacer quita la marca y el golpe", () => {
+    const r = undoLastShot(markShot(markShot(r0, 1, p(-37.1), 10), 1, p(-37.2), 20), 1, 30);
+    expect(getScore(r, 1).strokes).toBe(1);
+    expect(shotsOf(r, 1)).toHaveLength(1);
+    expect(undoLastShot(r0, 1, 40)).toBe(r0);
+  });
+
+  it("nunca hay más marcas que golpes − putts", () => {
+    let r = markShot(markShot(markShot(r0, 1, p(-37.1), 1), 1, p(-37.2), 2), 1, p(-37.3), 3);
+    r = addPutts(r, 1, 2, 4); // 5 golpes, 2 putts: las 3 marcas siguen
+    expect(shotsOf(r, 1)).toHaveLength(3);
+    r = addStrokes(r, 1, -1, 5); // 4 golpes, 2 putts → máximo 2 marcas
+    expect(shotsOf(r, 1).map((m) => m.lat)).toEqual([-37.1, -37.2]);
+    r = addStrokes(r, 1, -10, 6);
+    expect(shotsOf(r, 1)).toEqual([]);
+  });
+
+  it("respeta el máximo de golpes", () => {
+    const full = addStrokes(r0, 1, MAX_STROKES, 1);
+    expect(markShot(full, 1, p(-37.1), 2)).toBe(full);
+  });
+});
+

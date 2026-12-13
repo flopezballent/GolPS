@@ -4,6 +4,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { haversineMeters, holeBearing, polygonCentroid, type GeoFix, type GreenDistances, type LatLng } from "@golps/core";
 import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 
+export const NO_SHOTS: LatLng[] = [];
+
+/** Recorrido de los golpes marcados (dorado) y, punteado, desde el último hasta el jugador. */
+export function shotPath(shots: LatLng[], player: LatLng | null): MapLine[] {
+  if (!shots.length) return [];
+  const gold = "#ffcd00";
+  const ls: MapLine[] = [];
+  if (shots.length >= 2) ls.push({ id: "shots", points: shots, color: gold });
+  if (player) ls.push({ id: "shots-live", points: [shots[shots.length - 1]!, player], color: gold, dashed: true });
+  return ls;
+}
+
 /** Más allá de esto no encuadramos al jugador (el mapa mostraría kilómetros). */
 const NEAR_M = 800;
 /** Desde más lejos el green se ve chico y entrada/centro/fondo se pisan: solo el centro. */
@@ -23,6 +35,7 @@ export function HoleMiniMap({
   padBottom = 76,
   attributionBottom = 0,
   attributionLeft = false,
+  shots = NO_SHOTS,
   className = "",
 }: {
   tee: LatLng | null;
@@ -38,6 +51,8 @@ export function HoleMiniMap({
   attributionBottom?: number;
   /** Créditos abajo a la izquierda (por defecto a la derecha). */
   attributionLeft?: boolean;
+  /** Golpes marcados en el hoyo (en orden). */
+  shots?: LatLng[];
   className?: string;
 }) {
   const mapRef = useRef<GolfMapHandle>(null);
@@ -99,17 +114,18 @@ export function HoleMiniMap({
       ms.push({ id: "back", kind: "green_back", position: distances.back.point, variant: "dot" });
     }
     if (centroid) ms.push({ id: "center", kind: "green_center", position: centroid, variant: "dot" });
+    shots.forEach((p, i) => ms.push({ id: `shot-${i}`, kind: "shot", position: p, label: String(i + 1) }));
     if (player && near) ms.push({ id: "player", kind: "player", position: player });
     return ms;
-  }, [tee, near, showEnds, distances, centroid, player]);
+  }, [tee, near, showEnds, distances, centroid, player, shots]);
 
   const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
 
   const lines = useMemo<MapLine[]>(() => {
     if (!player || !near || !centroid) return [];
     const end = distances?.method === "line" ? distances.back.point : centroid;
-    return [{ id: "aim", points: [player, end], dashed: true }];
-  }, [player, near, centroid, distances]);
+    return [{ id: "aim", points: [player, end], dashed: true }, ...shotPath(shots, player)];
+  }, [player, near, centroid, distances, shots]);
 
   if (view.points.length < 2) return <div ref={boxRef} className={`bg-neutral-900 ${className}`} aria-hidden />;
 

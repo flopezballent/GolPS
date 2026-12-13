@@ -13,17 +13,21 @@ import {
   getScore,
   goToHole,
   greenDistances,
+  haversineMeters,
   holeOf,
+  markShot,
   metersTo,
   polygonCentroid,
+  shotsOf,
   totals,
+  undoLastShot,
   type DistanceUnit,
   type GeoFix,
   type LatLng,
   type LocationError,
   type Round,
 } from "@golps/core";
-import { IconChevronLeft, IconChevronRight, IconClose, IconExit, IconFlag } from "@/components/ui/Icons";
+import { IconChevronLeft, IconChevronRight, IconClose, IconExit, IconFlag, IconPin } from "@/components/ui/Icons";
 import { useLocation } from "@/lib/location/useLocation";
 import { loadRound, saveRound, setCurrentRoundId } from "@/lib/player/store";
 import { downloadRound } from "@/lib/player/remote";
@@ -35,6 +39,23 @@ import { ExitSheet } from "./ExitSheet";
 import { HoleMiniMap } from "./HoleMiniMap";
 import { RoundMap } from "./RoundMap";
 import { Scorecard } from "./Scorecard";
+
+/** Precisión suficiente para marcar un golpe y cuánto esperar una mejor (si no la hay). */
+const GOOD_ACCURACY_M = 15;
+const MAX_SHOT_WAIT_MS = 3000;
+
+/** Devuelve la lectura actual si es precisa; si no, espera una mejor hasta MAX_SHOT_WAIT_MS. */
+function waitForAccurateFix(get: () => GeoFix | null): Promise<GeoFix | null> {
+  const start = Date.now();
+  return new Promise((resolve) => {
+    const tick = () => {
+      const f = get();
+      if ((f && f.accuracyM <= GOOD_ACCURACY_M) || Date.now() - start >= MAX_SHOT_WAIT_MS) return resolve(f);
+      setTimeout(tick, 250);
+    };
+    tick();
+  });
+}
 
 type Overlay = "none" | "map" | "card" | "exit";
 
@@ -75,6 +96,17 @@ export function RoundScreen({ roundId }: { roundId: string }) {
   const [sim, setSim] = useState<LatLng | null>(null);
   const fix: GeoFix | null = sim ? { ...sim, accuracyM: 3, timestamp: 0 } : gpsFix;
 
+  // "Marcar golpe": si el GPS está impreciso, espera unos segundos una lectura mejor.
+  const fixRef = useRef(fix);
+  const roundRef = useRef(round);
+  useEffect(() => {
+    fixRef.current = fix;
+    roundRef.current = round;
+  });
+  const [pendingShot, setPendingShot] = useState(false);
+  // Aviso "Golpe N marcado · Deshacer" durante unos segundos después de marcar.
+  const [justMarked, setJustMarked] = useState<{ hole: number; n: number } | null>(null);
+
   useEffect(() => {
     let alive = true;
     // En el dispositivo; si no está (p. ej. jugada en otro teléfono), se baja de la cuenta.
@@ -93,6 +125,28 @@ export function RoundScreen({ roundId }: { roundId: string }) {
     setRound(next);
     void saveRound(next).then(() => scheduleSync(next));
   }
+
+  /** Marca el golpe donde está el jugador (suma 1 al contador de golpes). */
+  async function markHere(hole: number) {
+    if (!fixRef.current || pendingShot) return;
+    setPendingShot(true);
+    const at = await waitForAccurateFix(() => fixRef.current);
+    setPendingShot(false);
+    const current = roundRef.current;
+    if (!at || !current) return;
+    const n = getScore(current, hole).strokes + 1;
+    const next = markShot(current, hole, { lat: at.lat, lng: at.lng, accuracyM: Math.round(at.accuracyM) }, Date.now());
+    if (next === current) return;
+    setRound(next);
+    void saveRound(next).then(() => scheduleSync(next));
+    setJustMarked({ hole, n });
+  }
+
+  useEffect(() => {
+    if (!justMarked) return;
+    const id = setTimeout(() => setJustMarked(null), 4000);
+    return () => clearTimeout(id);
+  }, [justMarked]);
 
   /** Cambia de hoyo; en modo prueba, el jugador simulado salta al tee del hoyo nuevo. */
   function go(n: number) {
@@ -148,6 +202,9 @@ export function RoundScreen({ roundId }: { roundId: string }) {
   const index = round.holeOrder.indexOf(holeNumber) + 1;
   const score = getScore(round, holeNumber);
   const tot = totals(round);
+  const shots = shotsOf(round, holeNumber);
+  const lastShot = shots[shots.length - 1] ?? null;
+  const lastShotM = lastShot && fix ? haversineMeters(lastShot, fix) : null;
 
   // Paneles que flotan sobre el mapa: vidrio esmerilado (fondo translúcido + desenfoque).
   const glass = "border border-cream/10 bg-augusta-deep/55 backdrop-blur-md";
@@ -164,10 +221,11 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         distances={gd}
         className="absolute inset-0"
         fadeRight={0.46}
-        padTop={chrome.top + 24}
+        padTop={chrome.top + (sim ? 64 : 24)}
         padBottom={chrome.bottom + ROW + 12}
         attributionBottom={chrome.bottom + 12}
         attributionLeft
+        shots={shots}
       />
       {/* Viñetas arriba y abajo para que los paneles se lean sobre cualquier imagen */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-augusta-deep/70 to-transparent" aria-hidden />
@@ -218,7 +276,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           onClick={() => setSim(null)}
           aria-label={`${t("simBadge")} · ${t("simExit")}`}
           style={{ top: chrome.top + 8 }}
-          className="absolute right-3 z-10 flex min-h-10 items-center gap-1.5 rounded-full bg-gold px-3 text-xs font-extrabold uppercase tracking-[0.08em] text-ink"
+          className="absolute left-3 z-10 flex min-h-10 items-center gap-1.5 rounded-full bg-gold px-3 text-xs font-extrabold uppercase tracking-[0.08em] text-ink"
         >
           {t("simBadge")} <IconClose width={14} height={14} strokeWidth={2.8} />
         </button>
@@ -227,7 +285,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
       {/* ── Derecha: distancias en un panel translúcido ── */}
       <Distances
         className="absolute right-3 z-10 flex max-w-[56%] items-center"
-        style={{ top: chrome.top + (sim ? 56 : 8), bottom: chrome.bottom + ROW }}
+        style={{ top: chrome.top + 8, bottom: chrome.bottom + ROW }}
         panelClass={`rounded-[22px] px-4 py-3.5 ${glass}`}
         holeNumber={holeNumber}
         onSimulate={tee || greenCenter ? () => setSim(tee ?? greenCenter) : undefined}
@@ -241,6 +299,46 @@ export function RoundScreen({ roundId }: { roundId: string }) {
 
       {/* ── Abajo: golpes, putts y tarjeta ── */}
       <div ref={bottomRef} className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2.5 px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] [@media(max-height:640px)]:gap-2">
+        {/* Golpe marcado (con deshacer) o distancia del último golpe · Marcar golpe */}
+        <div className="grid grid-cols-2 items-end gap-2.5">
+          <div className="min-w-0">
+            {justMarked?.hole === holeNumber && shots.length > 0 ? (
+              <div
+                className={`flex h-12 items-center justify-between gap-0.5 rounded-[16px] pl-3 pr-0.5 [@media(max-height:640px)]:h-11 ${glass}`}
+                role="status"
+              >
+                <span className="truncate text-[13px] font-bold">{t("shotMarked", { n: justMarked.n })}</span>
+                <button
+                  onClick={() => {
+                    update((r, now) => undoLastShot(r, holeNumber, now));
+                    setJustMarked(null);
+                  }}
+                  className="h-10 shrink-0 rounded-[12px] px-1.5 text-[13px] font-bold text-gold underline underline-offset-2 active:bg-black/20"
+                >
+                  {t("undo")}
+                </button>
+              </div>
+            ) : lastShotM != null ? (
+              <div className={`flex h-12 items-center gap-2 rounded-[16px] px-3.5 [@media(max-height:640px)]:h-11 ${glass}`}>
+                <span className="truncate text-xs font-bold uppercase tracking-[0.14em] text-cream/85">
+                  {t("lastShot", { n: shots.length })}
+                </span>
+                <span className="ml-auto shrink-0 text-xl font-extrabold tabular text-gold">
+                  {Math.round(metersTo(lastShotM, unit))}
+                  <span className="ml-0.5 text-xs font-bold">{unit}</span>
+                </span>
+              </div>
+            ) : null}
+          </div>
+          <button
+            onClick={() => void markHere(holeNumber)}
+            disabled={!fix || pendingShot || score.strokes >= 30}
+            className="flex h-12 items-center justify-center gap-1.5 rounded-[16px] border-2 border-gold [@media(max-height:640px)]:h-11 bg-augusta-deep/70 px-2 text-[15px] font-bold text-gold shadow-lg backdrop-blur-md active:bg-augusta-deep disabled:opacity-50"
+          >
+            <IconPin width={18} height={18} strokeWidth={2.4} className="shrink-0" />
+            <span className="truncate">{pendingShot ? t("locatingShot") : t("markShot", { n: score.strokes + 1 })}</span>
+          </button>
+        </div>
         <section className="grid grid-cols-2 gap-2.5">
           <Counter
             glass={glass}
@@ -303,6 +401,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           par={hole?.par ?? null}
           onMovePlayer={sim ? setSim : undefined}
           onClose={() => setOverlay("none")}
+          shots={shots}
         />
       ) : null}
     </div>

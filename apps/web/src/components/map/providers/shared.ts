@@ -10,7 +10,7 @@ export function linesGeoJSON(lines: MapLine[] = []): FeatureCollection {
     type: "FeatureCollection",
     features: lines.map((l) => ({
       type: "Feature",
-      properties: { id: l.id, dashed: !!l.dashed },
+      properties: { id: l.id, dashed: !!l.dashed, color: l.color ?? "#ffffff" },
       geometry: { type: "LineString", coordinates: l.points.map(toLngLat) },
     })),
   };
@@ -48,7 +48,7 @@ export function circlesGeoJSON(circles: MapCircle[] = []): FeatureCollection {
 export type MarkerAnchor = "center" | "bottom";
 
 export function markerAnchor(m: Pick<MapMarker, "kind" | "variant">): MarkerAnchor {
-  return m.variant === "dot" || m.kind === "player" || m.kind === "vertex" || m.kind === "midpoint" ? "center" : "bottom";
+  return m.variant === "dot" || m.kind === "player" || m.kind === "vertex" || m.kind === "midpoint" || m.kind === "shot" ? "center" : "bottom";
 }
 
 const PIN_W = 26;
@@ -101,6 +101,26 @@ export function styleMarkerEl(el: HTMLElement, m: MapMarker) {
     return;
   }
 
+  if (m.kind === "shot") {
+    // Golpe marcado: círculo dorado con el número de golpe, centrado en la posición.
+    el.textContent = m.label ?? "";
+    Object.assign(el.style, {
+      width: "20px",
+      height: "20px",
+      borderRadius: "9999px",
+      background: s.bg,
+      color: s.fg,
+      border: "2px solid #0b2a1e",
+      boxShadow: "0 1px 4px rgba(0,0,0,.6)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      font: "800 11px/1 system-ui, sans-serif",
+      filter: "none",
+    } satisfies Partial<CSSStyleDeclaration>);
+    return;
+  }
+
   if (m.kind === "player") {
     // Punto azul (centro = posición).
     el.innerHTML = "";
@@ -148,13 +168,13 @@ export const OVERLAY_LAYERS = [
     source: "golps-lines",
     filter: ["!", ["get", "dashed"]],
     layout: { "line-cap": "round" },
-    paint: { "line-color": "#ffffff", "line-width": 2.5, "line-opacity": 0.85 },
+    paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": 0.9 },
   },
   {
     id: "golps-lines-dashed",
     type: "line",
     source: "golps-lines",
     filter: ["get", "dashed"],
-    paint: { "line-color": "#ffffff", "line-width": 2.5, "line-opacity": 0.85, "line-dasharray": [2, 2] },
+    paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": 0.85, "line-dasharray": [2, 2] },
   },
 ] as const;

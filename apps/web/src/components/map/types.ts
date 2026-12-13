@@ -15,7 +15,9 @@ export type MarkerKind =
   /** Vértice editable de un polígono. */
   | "vertex"
   /** Punto medio de un lado: al arrastrarlo se crea un vértice nuevo. */
-  | "midpoint";
+  | "midpoint"
+  /** Golpe marcado por el jugador (círculo con el número de golpe en `label`). */
+  | "shot";
 
 export interface MapMarker {
   id: string;
@@ -34,6 +36,8 @@ export interface MapLine {
   id: string;
   points: LatLng[];
   dashed?: boolean;
+  /** Color de la línea (por defecto blanco). */
+  color?: string;
 }
 
 export type PolygonKind = "green" | "bunker" | "water";
@@ -108,6 +112,7 @@ export const MARKER_STYLE: Record<MarkerKind, { bg: string; fg: string; text: st
   pin: { bg: "#16a34a", fg: "#ffffff", text: "●" },
   vertex: { bg: "#ffffff", fg: "#000000", text: "" },
   midpoint: { bg: "rgba(255,255,255,.55)", fg: "#000000", text: "" },
+  shot: { bg: "#ffcd00", fg: "#0b2a1e", text: "" },
 };
 
 /** Colores de polígonos por tipo (compartidos por todas las implementaciones). */

@@ -19,12 +19,11 @@ import {
   type LatLng,
 } from "@golps/core";
 import { saveHoleAction } from "@/app/admin/actions";
-import { Crosshair } from "@/components/map/Crosshair";
 import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { HoleDistances } from "@/components/player/HoleDistances";
 import { UnitToggle } from "@/components/player/UnitToggle";
 import { Button } from "@/components/ui/Button";
-import { IconChevronLeft, IconChevronRight, IconEye, IconFit, IconPencil, IconPlus, IconTrash } from "@/components/ui/Icons";
+import { IconChevronLeft, IconChevronRight, IconEye, IconFit, IconPencil, IconTrash } from "@/components/ui/Icons";
 import type { HoleDetail } from "@/lib/domain";
 
 interface Props {
@@ -115,10 +114,8 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
     setMessage(null);
   }
 
-  /** "+": ubica el tee o agrega un vértice al green donde está la mira. */
-  function addAtCrosshair() {
-    const c = mapRef.current?.getCenter();
-    if (!c) return;
+  /** Clic en el mapa: ubica el tee o agrega un vértice al green en ese punto. */
+  function addAt(c: LatLng) {
     if (selected === "tee") {
       setTee(c);
       if (green.length === 0) setSelected("green");
@@ -262,7 +259,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
           : hole.teeMeta?.source === "seed"
             ? t("hole.source.seed")
             : t("hole.source.map");
-    if (!tee) statusWarn = t("hole.crosshairHint");
+    if (!tee) statusWarn = t("hole.teeClickHint");
   } else {
     statusTitle = t("parts.green");
     statusDetail =
@@ -305,7 +302,8 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
     <div className="fixed inset-0 z-30 overflow-hidden bg-augusta-deep text-cream">
       <GolfMap
         ref={mapRef}
-        className="absolute inset-0"
+        // Editando, el puntero es la mira: cada clic ubica el tee o agrega un vértice.
+        className={`absolute inset-0 ${mode === "edit" ? "[&_.maplibregl-canvas-container]:!cursor-crosshair [&_.mapboxgl-canvas-container]:!cursor-crosshair" : ""}`}
         showControls={false}
         fitPadding={FIT_PADDING}
         initialCenter={initialCenter}
@@ -315,12 +313,10 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
         markers={markers}
         polygons={polygons}
         lines={lines}
-        onMapClick={mode === "preview" ? setPlayer : () => setSelectedVertex(null)}
+        onMapClick={mode === "preview" ? setPlayer : addAt}
         onMarkerClick={onMarkerClick}
         onMarkerDragEnd={onMarkerDragEnd}
       />
-
-      {mode === "edit" ? <Crosshair className="z-[5]" /> : null}
 
       {/* ── Arriba: navegación de hoyos + par/handicap ── */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
@@ -455,14 +451,6 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
               {chip("tee")}
               {chip("green")}
               <span className="mx-0.5 h-9 w-px bg-cream/20" aria-hidden />
-              <button
-                onClick={addAtCrosshair}
-                aria-label={selected === "tee" ? t("hole.placeTee") : t("hole.addVertex")}
-                title={selected === "tee" ? t("hole.placeTee") : t("hole.addVertex")}
-                className="flex size-11 items-center justify-center rounded-[14px] bg-gold text-ink active:brightness-90 min-[380px]:size-12"
-              >
-                <IconPlus width={28} height={28} />
-              </button>
               <button
                 onClick={removeSelected}
                 disabled={selected === "tee" ? !tee : green.length === 0}

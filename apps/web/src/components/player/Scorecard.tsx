@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { coursePar, finishRound, formatVsPar, getScore, holeOf, totals, type Round } from "@golps/core";
+import { coursePar, formatVsPar, getScore, holeOf, totals, type Round } from "@golps/core";
 import { IconChevronLeft } from "@/components/ui/Icons";
 import { TeeDot } from "@/lib/player/tees";
 import { SyncStatus } from "./SyncStatus";
@@ -13,13 +13,11 @@ export function Scorecard({
   round,
   onClose,
   onGoToHole,
-  onFinish,
 }: {
   round: Round;
   /** Sin onClose = ronda terminada (la tarjeta es la pantalla final). */
   onClose?: () => void;
   onGoToHole: (n: number) => void;
-  onFinish: (r: Round) => void;
 }) {
   const t = useTranslations("player");
   const finished = round.status === "finished";
@@ -27,11 +25,6 @@ export function Scorecard({
   const nines = round.course.holesCount === 18 ? [numbers.slice(0, 9), numbers.slice(9)] : [numbers];
   const [open, setOpen] = useState(() => (finished ? 0 : Math.max(0, nines.findIndex((n) => n.includes(round.currentHole)))));
   const tot = totals(round);
-
-  function finish() {
-    if (!confirm(t("finishConfirm"))) return;
-    onFinish(finishRound(round, Date.now()));
-  }
 
   const nineName = (i: number) => (nines.length > 1 ? (i === 0 ? t("out") : t("in")) : t("holesTitle"));
   const nineRange = (nine: number[]) => `${t("holesRange")} ${nine[0]}–${nine[nine.length - 1]}`;
@@ -169,23 +162,19 @@ export function Scorecard({
         })}
       </div>
 
-      {/* ── Acciones ── */}
-      <footer className="flex flex-col gap-2.5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
-        {finished ? (
-          <>
-            <Link href="/play" className="flex h-14 items-center justify-center rounded-[16px] bg-gold font-display text-xl font-bold text-ink">
-              {t("newRound")}
-            </Link>
-            <Link href="/" className="flex h-[50px] items-center justify-center rounded-[16px] border-[1.5px] border-cream/60 text-base font-semibold">
-              {t("home")}
-            </Link>
-          </>
-        ) : (
-          <button onClick={finish} className="h-[50px] rounded-[16px] border-[1.5px] border-cream/60 text-base font-semibold active:bg-black/10">
-            {t("finish")}
-          </button>
-        )}
-      </footer>
+      {/* ── Acciones (ronda terminada; en curso se sale desde el hoyo) ── */}
+      {finished ? (
+        <footer className="flex flex-col gap-2.5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
+          <Link href="/play" className="flex h-14 items-center justify-center rounded-[16px] bg-gold font-display text-xl font-bold text-ink">
+            {t("newRound")}
+          </Link>
+          <Link href="/" className="flex h-[50px] items-center justify-center rounded-[16px] border-[1.5px] border-cream/60 text-base font-semibold">
+            {t("home")}
+          </Link>
+        </footer>
+      ) : (
+        <div className="pb-[env(safe-area-inset-bottom)]" aria-hidden />
+      )}
     </div>
   );
 }

@@ -132,7 +132,6 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           go(n);
           setOverlay("none");
         }}
-        onFinish={finish}
       />
     );
   }
@@ -278,7 +277,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           <button
             onClick={() => setOverlay("exit")}
             aria-label={t("exitRound")}
-            className={`flex size-14 shrink-0 items-center justify-center rounded-[16px] shadow-lg active:bg-black/40 [@media(max-height:640px)]:size-12 ${glass}`}
+            className="flex size-14 shrink-0 items-center justify-center rounded-[16px] border border-cream/15 bg-burgundy text-cream shadow-lg active:brightness-90 [@media(max-height:640px)]:size-12"
           >
             <IconExit width={24} height={24} strokeWidth={2.2} />
           </button>

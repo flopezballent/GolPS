@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { IconAlert, IconChevronLeft } from "@/components/ui/Icons";
 import { fetchCourse } from "@/lib/player/api";
 import { newId } from "@/lib/player/id";
+import { getPlayerSession } from "@/lib/player/session";
 import { requestPersistentStorage, saveRound, setCurrentRoundId } from "@/lib/player/store";
 import { CourseRounds } from "./CourseRounds";
 import { StartSheet } from "./StartSheet";
@@ -35,13 +36,19 @@ export function StartRound({ courseId }: { courseId: string }) {
   async function start({ startHole, tee }: { startHole: number; tee: TeeColor }) {
     if (!course) return;
     setStarting(true);
-    const round = createRound({
+    const session = await getPlayerSession();
+    if (!session) {
+      router.push(`/login?next=${encodeURIComponent(`/play/${courseId}`)}`);
+      return;
+    }
+    const created = createRound({
       id: newId(),
       now: Date.now(),
       startHole,
       tee,
       course: { id: course.id, name: course.name, clubName: course.clubName, holesCount: course.holesCount, holes: course.holes },
     });
+    const round = { ...created, userId: session.userId };
     await saveRound(round);
     setCurrentRoundId(round.id);
     void requestPersistentStorage();

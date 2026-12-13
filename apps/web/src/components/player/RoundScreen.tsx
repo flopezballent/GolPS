@@ -29,7 +29,8 @@ import {
 } from "@golps/core";
 import { IconChevronLeft, IconChevronRight, IconClose, IconExit, IconFlag, IconPin } from "@/components/ui/Icons";
 import { useLocation } from "@/lib/location/useLocation";
-import { loadRound, saveRound, setCurrentRoundId } from "@/lib/player/store";
+import { getPlayerSession } from "@/lib/player/session";
+import { isRoundOf, loadRound, saveRound, setCurrentRoundId } from "@/lib/player/store";
 import { downloadRound } from "@/lib/player/remote";
 import { scheduleSync } from "@/lib/player/sync";
 import { useUnit } from "@/lib/player/useUnit";
@@ -110,9 +111,13 @@ export function RoundScreen({ roundId }: { roundId: string }) {
   useEffect(() => {
     let alive = true;
     // En el dispositivo; si no está (p. ej. jugada en otro teléfono), se baja de la cuenta.
-    loadRound(roundId)
-      .then((r) => r ?? downloadRound(roundId))
-      .then((r) => alive && setRound(r ?? null));
+    (async () => {
+      const session = await getPlayerSession();
+      const local = await loadRound(roundId);
+      const mine = local && session && isRoundOf(local, session.userId) ? local : null;
+      const r = mine ?? (await downloadRound(roundId));
+      if (alive) setRound(r ?? null);
+    })();
     return () => {
       alive = false;
     };

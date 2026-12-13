@@ -38,6 +38,11 @@ export type TeeColor = (typeof TEE_COLORS)[number];
 export interface Round {
   /** UUID generado en el cliente: idempotente al sincronizar. */
   id: string;
+  /**
+   * Cuenta que juega la ronda (rondas sin dueño: jugadas sin cuenta en versiones anteriores;
+   * las adopta la primera cuenta que ingresa en el teléfono).
+   */
+  userId?: string;
   course: CourseSnapshot;
   startHole: number;
   /** Tee desde el que juega (opcional: rondas anteriores no lo tienen). */

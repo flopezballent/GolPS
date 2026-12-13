@@ -3,6 +3,7 @@
 import type { GetMyRoundResponse, ListMyRoundsResponse, RoundSummaryDto } from "@golps/contracts";
 import { roundFromUpload, type CourseSnapshot, type Round } from "@golps/core";
 import { fetchCourse } from "./api";
+import { getPlayerSession } from "./session";
 import { markSynced } from "./sync";
 import { saveRound } from "./store";
 
@@ -48,7 +49,8 @@ export async function downloadRound(id: string): Promise<Round | null> {
         })),
       };
     }
-    const round = roundFromUpload(u, course);
+    const session = await getPlayerSession();
+    const round = { ...roundFromUpload(u, course), ...(session ? { userId: session.userId } : {}) };
     await saveRound(round);
     await markSynced(round.id, round.updatedAt);
     return round;

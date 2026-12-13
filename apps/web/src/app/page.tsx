@@ -4,9 +4,10 @@ import { HomeAccount } from "@/components/player/HomeAccount";
 import { ResumeRound } from "@/components/player/ResumeRound";
 import { ButtonLink } from "@/components/ui/Button";
 import { GolpsLogo, IconFlag } from "@/components/ui/Icons";
+import { getUser } from "@/server/auth";
 
 export default async function Home() {
-  const t = await getTranslations();
+  const [t, user] = await Promise.all([getTranslations(), getUser()]);
   return (
     <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col overflow-hidden px-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(3.5rem,env(safe-area-inset-top))]">
       {/* Anillos decorativos */}
@@ -30,12 +31,21 @@ export default async function Home() {
       </div>
 
       <div className="relative flex flex-col gap-3">
-        <ResumeRound />
-        <ButtonLink href="/play" variant="gold" className="h-[60px] text-lg">
-          <IconFlag width={20} height={20} strokeWidth={2.2} />
-          {t("home.play")}
-        </ButtonLink>
-        <HomeAccount />
+        {/* Jugar requiere cuenta: sin sesión, el único camino es ingresar. */}
+        {user ? (
+          <>
+            <ResumeRound />
+            <ButtonLink href="/play" variant="gold" className="h-[60px] text-lg">
+              <IconFlag width={20} height={20} strokeWidth={2.2} />
+              {t("home.play")}
+            </ButtonLink>
+            <HomeAccount />
+          </>
+        ) : (
+          <ButtonLink href={`/login?next=${encodeURIComponent("/")}`} variant="gold" className="h-[60px] text-lg">
+            {t("home.signIn")}
+          </ButtonLink>
+        )}
         <Link href="/admin" className="mt-2.5 self-center p-3 text-[15px] font-medium text-cream underline underline-offset-4">
           {t("home.clubAccess")}
         </Link>

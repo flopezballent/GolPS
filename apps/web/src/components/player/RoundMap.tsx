@@ -93,12 +93,12 @@ export function RoundMap({
         className="absolute inset-0"
         showControls={false}
         compactAttribution
-        bottomInset={72}
+        bottomInset={onMovePlayer ? 60 : 12}
         initialCenter={center}
         initialZoom={17}
         initialFit={fitPoints.length >= 2 ? fitPoints : undefined}
         initialBearing={bearing}
-        fitPadding={{ top: 120, bottom: onMovePlayer ? 130 : 90, left: 40, right: 40 }}
+        fitPadding={{ top: 120, bottom: onMovePlayer ? 80 : 40, left: 40, right: 40 }}
         markers={markers}
         polygons={polygons}
         lines={lines}
@@ -124,7 +124,7 @@ export function RoundMap({
         <button
           onClick={onClose}
           aria-label={t("player.closeMap")}
-          className="pointer-events-auto flex h-12 shrink-0 items-center gap-1 rounded-[14px] bg-augusta-deep/90 pl-2 pr-3.5 text-[15px] font-semibold active:bg-augusta-deep"
+          className="pointer-events-auto flex h-12 shrink-0 items-center gap-1 rounded-[14px] bg-gold pl-2 pr-3.5 text-[15px] font-bold text-ink shadow-lg active:brightness-90"
         >
           <IconChevronLeft width={20} height={20} strokeWidth={2.4} />
           {t("player.back")}
@@ -151,20 +151,14 @@ export function RoundMap({
         </div>
       </div>
 
-      {/* Abajo: ayuda del modo prueba (arriba siempre está el green) + volver al hoyo. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-        {onMovePlayer ? (
+      {/* Abajo: ayuda del modo prueba (arriba siempre está el green). */}
+      {onMovePlayer ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
           <span className="rounded-full bg-gold px-3.5 py-2 text-center text-xs font-extrabold uppercase tracking-[0.08em] text-ink">
             {t("player.simMapHint")}
           </span>
-        ) : null}
-        <button
-          onClick={onClose}
-          className="pointer-events-auto h-14 w-full rounded-[16px] bg-gold font-display text-xl font-bold text-ink active:brightness-90"
-        >
-          {t("player.backToHole")}
-        </button>
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

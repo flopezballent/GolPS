@@ -48,6 +48,7 @@
     "changeEmail": "Usar otro email"
   },
   "admin": {
+    "club": "Club",
     "title": "Panel del club",
     "superadminBadge": "Superadmin",
     "noClubsTitle": "Tu cuenta todavía no administra ningún club",

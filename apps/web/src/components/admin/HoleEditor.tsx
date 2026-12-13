@@ -43,9 +43,10 @@ type Mode = "edit" | "preview";
 // Margen para encuadrar sin que el hoyo quede debajo de las barras superpuestas.
 const FIT_PADDING = { top: 170, bottom: 190, left: 50, right: 50 };
 
-const panel = "pointer-events-auto rounded-2xl bg-white/95 shadow-lg ring-2 ring-ink backdrop-blur";
-const roundBtnBase = "pointer-events-auto flex size-11 items-center justify-center rounded-xl shadow-lg ring-2 ring-ink";
-const roundBtn = `${roundBtnBase} bg-white text-ink`;
+// Paneles translúcidos sobre el mapa, como en la pantalla del hoyo del jugador.
+const panel = "pointer-events-auto rounded-[22px] border border-cream/10 bg-augusta-deep/85 text-cream shadow-lg backdrop-blur-md";
+const roundBtnBase = "pointer-events-auto flex size-11 items-center justify-center rounded-[14px] border border-cream/10 shadow-lg backdrop-blur-md";
+const roundBtn = `${roundBtnBase} bg-augusta-deep/85 text-cream active:bg-augusta-deep`;
 
 const vertexId = (i: number) => `v-${i}`;
 const midId = (i: number) => `m-${i}`;
@@ -277,7 +278,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
   }
 
   const navBtn = (disabled: boolean) =>
-    `flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-white ${disabled ? "pointer-events-none opacity-25" : "active:bg-neutral-200"}`;
+    `flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-black/25 text-cream ${disabled ? "pointer-events-none opacity-25" : "active:bg-black/40"}`;
   const chip = (part: HolePart) => {
     const placed = part === "tee" ? !!tee : green.length >= 3;
     const style = part === "tee" ? { background: "#1d4ed8", color: "#fff" } : { background: "#16a34a", color: "#fff" };
@@ -292,7 +293,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
         aria-pressed={selected === part}
         aria-label={`${t(`parts.${part}`)}${placed ? "" : ` (${t("hole.notPlaced")})`}`}
         style={placed ? style : undefined}
-        className={`flex h-11 items-center justify-center rounded-xl border-2 px-3 text-base font-black min-[380px]:h-12 ${part === "green" ? "min-w-20" : "min-w-12"} ${placed ? "border-ink" : "border-dashed border-neutral-500 bg-white text-neutral-500"} ${selected === part ? "ring-4 ring-cyan-400" : ""}`}
+        className={`flex h-11 items-center justify-center rounded-[14px] border-2 px-3 text-base font-extrabold min-[380px]:h-12 ${part === "green" ? "min-w-20" : "min-w-12"} ${placed ? "border-cream/40" : "border-dashed border-cream/45 bg-transparent text-cream/65"} ${selected === part ? "ring-[3px] ring-gold ring-offset-2 ring-offset-augusta-deep" : ""}`}
       >
         {part === "tee" ? "T" : t("parts.green")}
       </button>
@@ -301,7 +302,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
 
   return (
     // Pantalla completa (tapa el encabezado del panel): en el celular el mapa es lo único que importa.
-    <div className="fixed inset-0 z-30 overflow-hidden bg-neutral-800">
+    <div className="fixed inset-0 z-30 overflow-hidden bg-augusta-deep text-cream">
       <GolfMap
         ref={mapRef}
         className="absolute inset-0"
@@ -332,16 +333,16 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
               href={base}
               onClick={confirmLeave}
               aria-label={t("hole.backToCourse")}
-              className="max-w-full truncate px-2 py-1.5 text-xs leading-none text-muted underline"
+              className="max-w-full truncate px-2 py-1.5 text-xs leading-none text-cream/75 underline underline-offset-2"
             >
               {courseName}
             </Link>
-            <h1 className="text-xl font-black leading-tight">{t("hole.title", { number: hole.number })}</h1>
+            <h1 className="font-display text-2xl font-bold leading-tight">{t("hole.title", { number: hole.number })}</h1>
             <button
               onClick={() => setParOpen((o) => !o)}
               aria-expanded={parOpen}
               aria-label={t("hole.editParHcp")}
-              className="flex min-h-10 items-center gap-1 rounded-full bg-ink px-4 text-sm font-bold text-white"
+              className="mt-0.5 flex min-h-10 items-center gap-1.5 rounded-full bg-gold px-4 text-sm font-bold text-ink"
             >
               {t("hole.parHcp", { par, hcp: handicap ?? "—" })}
               <IconPencil width={14} height={14} />
@@ -361,14 +362,14 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
           <div className={`${panel} flex w-full max-w-xl flex-col gap-3 p-3`}>
             <div className="flex items-end gap-4">
               <fieldset className="flex-1">
-                <legend className="mb-1 text-sm font-bold">{t("hole.par")}</legend>
+                <legend className="mb-1.5 text-xs font-bold uppercase tracking-[0.2em] text-cream/80">{t("hole.par")}</legend>
                 <div className="grid grid-cols-4 gap-1">
                   {[3, 4, 5, 6].map((p) => (
                     <button
                       key={p}
                       onClick={() => setPar(p)}
                       aria-pressed={par === p}
-                      className={`h-11 rounded-lg border-2 border-ink text-lg font-bold ${par === p ? "bg-ink text-white" : "bg-white"}`}
+                      className={`h-11 rounded-[12px] text-lg font-bold ${par === p ? "bg-cream text-ink" : "border-[1.5px] border-cream/40 text-cream"}`}
                     >
                       {p}
                     </button>
@@ -376,11 +377,11 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
                 </div>
               </fieldset>
               <label className="flex w-28 flex-col">
-                <span className="mb-1 text-sm font-bold">{t("hole.handicap")}</span>
+                <span className="mb-1.5 text-xs font-bold uppercase tracking-[0.2em] text-cream/80">{t("hole.handicap")}</span>
                 <select
                   value={handicap ?? ""}
                   onChange={(e) => setHandicap(e.target.value ? Number(e.target.value) : null)}
-                  className="h-11 rounded-lg border-2 border-ink bg-white px-2 text-lg font-bold"
+                  className="h-11 rounded-[12px] border-[1.5px] border-cream/40 bg-black/25 px-2 text-lg font-bold text-cream [&>option]:text-ink"
                 >
                   <option value="">{t("hole.noHandicap")}</option>
                   {Array.from({ length: 18 }, (_, i) => i + 1).map((h) => (
@@ -392,10 +393,10 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
               </label>
             </div>
             {duplicate ? (
-              <p className="text-sm font-bold text-warn">⚠ {t("hole.duplicateHandicap", { handicap: duplicate.handicap, other: duplicate.number })}</p>
+              <p className="text-sm font-bold text-gold">⚠ {t("hole.duplicateHandicap", { handicap: duplicate.handicap, other: duplicate.number })}</p>
             ) : null}
             {teeToCenter != null ? (
-              <p className="text-sm text-muted">
+              <p className="text-sm text-cream/75">
                 {t("hole.lengthFromTee", { distance: `${Math.round(metersTo(teeToCenter, "yd"))} yd / ${Math.round(teeToCenter)} m` })}
               </p>
             ) : null}
@@ -418,7 +419,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
             onClick={toggleMode}
             aria-label={mode === "edit" ? t("hole.preview") : t("hole.editMode")}
             title={mode === "edit" ? t("hole.preview") : t("hole.editMode")}
-            className={mode === "preview" ? `${roundBtnBase} bg-ink text-white` : roundBtn}
+            className={mode === "preview" ? `${roundBtnBase} bg-gold text-ink` : roundBtn}
           >
             {mode === "edit" ? <IconEye width={22} height={22} /> : <IconPencil width={22} height={22} />}
           </button>
@@ -430,7 +431,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
         {message ? (
           <div
             role={message.tone === "error" ? "alert" : "status"}
-            className={`pointer-events-auto max-w-xl rounded-xl px-4 py-2 font-bold shadow-lg ${message.tone === "error" ? "bg-danger text-white" : "bg-brand text-white"}`}
+            className={`pointer-events-auto max-w-xl rounded-xl px-4 py-2 font-bold shadow-lg ${message.tone === "error" ? "bg-burgundy text-cream" : "bg-augusta text-cream"}`}
           >
             {message.text}
           </div>
@@ -438,14 +439,14 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
 
         {mode === "edit" ? (
           <>
-            <div className="pointer-events-auto max-w-xl rounded-xl bg-black/75 px-3 py-1.5 text-center text-sm text-white">
+            <div className="pointer-events-auto max-w-xl rounded-[14px] border border-cream/10 bg-augusta-deep/85 px-3 py-1.5 text-center text-sm text-cream backdrop-blur-md">
               <span className="font-bold">{statusTitle}</span>
               {statusDetail ? ` · ${statusDetail}` : null}
               {statusWarn ? (
-                <span className={`block text-xs ${problem && selected === "green" ? "font-bold text-red-300" : "text-amber-300"}`}>{statusWarn}</span>
+                <span className={`block text-xs ${problem && selected === "green" ? "font-bold text-[#ffb3bd]" : "text-gold"}`}>{statusWarn}</span>
               ) : null}
               {selected === "green" && green.length > 0 ? (
-                <button onClick={clearGreen} className="mt-0.5 block w-full py-1 text-xs font-bold text-red-300 underline">
+                <button onClick={clearGreen} className="mt-0.5 block w-full py-1 text-xs font-bold text-[#ffb3bd] underline">
                   {t("hole.clearGreen")}
                 </button>
               ) : null}
@@ -453,12 +454,12 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
             <div className={`${panel} flex items-center gap-1.5 p-2`} role="toolbar" aria-label={t("hole.selectPoint")}>
               {chip("tee")}
               {chip("green")}
-              <span className="mx-0.5 h-9 w-px bg-line" aria-hidden />
+              <span className="mx-0.5 h-9 w-px bg-cream/20" aria-hidden />
               <button
                 onClick={addAtCrosshair}
                 aria-label={selected === "tee" ? t("hole.placeTee") : t("hole.addVertex")}
                 title={selected === "tee" ? t("hole.placeTee") : t("hole.addVertex")}
-                className="flex size-11 items-center justify-center rounded-xl bg-brand text-white active:bg-brand-dark min-[380px]:size-12"
+                className="flex size-11 items-center justify-center rounded-[14px] bg-gold text-ink active:brightness-90 min-[380px]:size-12"
               >
                 <IconPlus width={28} height={28} />
               </button>
@@ -467,7 +468,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
                 disabled={selected === "tee" ? !tee : green.length === 0}
                 aria-label={selected === "tee" ? t("hole.deleteTee") : selectedVertex != null ? t("hole.deleteVertex") : t("hole.deleteLastVertex")}
                 title={selected === "tee" ? t("hole.deleteTee") : selectedVertex != null ? t("hole.deleteVertex") : t("hole.deleteLastVertex")}
-                className="flex size-11 items-center justify-center rounded-xl border-2 border-danger bg-white text-danger disabled:opacity-30 min-[380px]:size-12"
+                className="flex size-11 items-center justify-center rounded-[14px] bg-burgundy text-cream disabled:opacity-30 min-[380px]:size-12"
               >
                 <IconTrash width={24} height={24} />
               </button>
@@ -489,7 +490,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
               }}
               header={
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs leading-snug text-neutral-300">{t("hole.previewHint")}</span>
+                  <span className="text-xs leading-snug text-cream/75">{t("hole.previewHint")}</span>
                   <UnitToggle size="sm" tone="dark" unit={unit} onChange={setUnit} />
                 </div>
               }
@@ -498,7 +499,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
         )}
 
         {dirty ? (
-          <Button size="lg" className="pointer-events-auto w-full max-w-xl shadow-lg" onClick={save} disabled={saving}>
+          <Button size="lg" className="pointer-events-auto w-full max-w-xl font-display text-xl shadow-lg" onClick={save} disabled={saving}>
             {saving ? t("common.saving") : t("common.save")}
           </Button>
         ) : null}

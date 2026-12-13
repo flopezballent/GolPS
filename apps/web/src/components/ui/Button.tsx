@@ -7,11 +7,11 @@ type Size = "md" | "lg" | "xl";
 const base =
   "inline-flex items-center justify-center gap-2 rounded-[16px] font-bold transition-colors select-none disabled:opacity-50 disabled:pointer-events-none";
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-dark active:bg-brand-dark",
-  secondary: "bg-white text-ink border-2 border-ink hover:bg-neutral-100",
-  danger: "bg-danger text-white hover:bg-red-800",
-  ghost: "text-ink hover:bg-neutral-100",
-  // Pantallas del jugador (fondo verde): primario dorado y secundario con borde crema.
+  // Todo va sobre fondo verde: primario dorado, secundario con borde crema, peligro bordó.
+  primary: "bg-gold text-ink hover:brightness-95 active:brightness-90",
+  secondary: "border-[1.5px] border-cream/70 text-cream font-semibold hover:bg-white/5 active:bg-black/10",
+  danger: "bg-burgundy text-cream hover:brightness-110 active:brightness-90",
+  ghost: "text-cream hover:bg-white/5 active:bg-black/10",
   gold: "bg-gold text-ink hover:brightness-95 active:brightness-90",
   outline: "border-[1.5px] border-cream/70 text-cream font-semibold hover:bg-white/5 active:bg-black/10",
 };

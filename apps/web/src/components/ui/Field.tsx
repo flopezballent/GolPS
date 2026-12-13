@@ -1,14 +1,14 @@
 import type { ComponentProps, ReactNode } from "react";
 
 export const inputClass =
-  "min-h-14 w-full rounded-xl border-2 border-ink bg-white px-4 text-lg text-ink placeholder:text-neutral-500";
+  "min-h-14 w-full rounded-[16px] border border-cream/25 bg-black/20 px-4 text-lg text-cream outline-none placeholder:text-cream/50 focus:border-gold";
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-base font-bold">{label}</span>
+      <span className="text-xs font-bold uppercase tracking-[0.2em] text-cream/80">{label}</span>
       {children}
-      {hint ? <span className="text-sm text-muted">{hint}</span> : null}
+      {hint ? <span className="text-sm text-cream/70">{hint}</span> : null}
     </label>
   );
 }
@@ -19,12 +19,12 @@ export function Input(props: ComponentProps<"input">) {
 
 export function Alert({ tone = "error", children }: { tone?: "error" | "success" | "info"; children: ReactNode }) {
   const tones = {
-    error: "border-danger bg-red-50 text-danger",
-    success: "border-brand bg-brand-light text-brand-dark",
-    info: "border-ink bg-neutral-50 text-ink",
+    error: "border-cream/15 bg-burgundy text-cream",
+    success: "border-gold/60 bg-black/20 text-gold",
+    info: "border-cream/25 bg-black/20 text-cream",
   };
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`rounded-xl border-2 px-4 py-3 font-medium ${tones[tone]}`}>
+    <div role={tone === "error" ? "alert" : "status"} className={`rounded-[16px] border px-4 py-3 font-medium ${tones[tone]}`}>
       {children}
     </div>
   );

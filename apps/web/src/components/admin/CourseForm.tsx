@@ -45,19 +45,19 @@ export function CourseForm({ action, initial, submitLabel }: Props) {
       </Field>
 
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-base font-bold">{t("admin.course.holes")}</legend>
+        <legend className="mb-1.5 text-xs font-bold uppercase tracking-[0.2em] text-cream/80">{t("admin.course.holes")}</legend>
         <div className="grid grid-cols-2 gap-3">
           {([9, 18] as const).map((n) => (
             <label
               key={n}
-              className={`flex min-h-14 cursor-pointer items-center justify-center rounded-xl border-2 border-ink text-xl font-bold ${holesCount === n ? "bg-ink text-white" : "bg-white"}`}
+              className={`flex min-h-14 cursor-pointer items-center justify-center rounded-[16px] text-xl font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-gold ${holesCount === n ? "bg-cream text-ink" : "border-[1.5px] border-cream/50 text-cream"}`}
             >
               <input type="radio" name="holesCount" value={n} checked={holesCount === n} onChange={() => setHolesCount(n)} className="sr-only" />
               {n}
             </label>
           ))}
         </div>
-        {shrinking ? <p className="font-medium text-warn">{t("admin.course.reduceHolesWarning")}</p> : null}
+        {shrinking ? <p className="font-medium text-gold">{t("admin.course.reduceHolesWarning")}</p> : null}
       </fieldset>
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -70,11 +70,11 @@ export function CourseForm({ action, initial, submitLabel }: Props) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <span className="text-base font-bold">{t("admin.course.location")}</span>
-        <span className="text-sm text-muted">{t("admin.course.locationHelp")}</span>
+        <span className="text-xs font-bold uppercase tracking-[0.2em] text-cream/80">{t("admin.course.location")}</span>
+        <span className="text-sm text-cream/70">{t("admin.course.locationHelp")}</span>
         <GolfMap
           key={mapKey}
-          className="h-72 rounded-xl border-2 border-ink"
+          className="h-72 overflow-hidden rounded-[16px] border border-cream/25"
           initialCenter={location ?? ARGENTINA}
           initialZoom={location ? 15 : 4}
           markers={location ? [{ id: "course", kind: "pin", position: location, draggable: true }] : []}
@@ -88,7 +88,7 @@ export function CourseForm({ action, initial, submitLabel }: Props) {
         <input type="hidden" name="location" value={location ? JSON.stringify(location) : ""} />
       </div>
 
-      <Button type="submit" size="xl" disabled={pending}>
+      <Button type="submit" size="xl" className="font-display" disabled={pending}>
         {pending ? t("common.saving") : submitLabel}
       </Button>
     </form>

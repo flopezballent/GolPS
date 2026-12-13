@@ -40,10 +40,17 @@ describe("playOrder", () => {
     expect(() => playOrder(18, 0)).toThrow();
     expect(() => playOrder(0, 1)).toThrow();
   });
-  it("el 10 solo se permite en canchas de 18", () => {
-    expect(allowedStartHoles(18)).toEqual([1, 10]);
-    expect(allowedStartHoles(9)).toEqual([1]);
+  it("se puede salir de cualquier hoyo de la cancha", () => {
+    expect(allowedStartHoles(18)).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
+    expect(allowedStartHoles(9)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(() => createRound({ id: "r", course: course9, startHole: 10, now: 0 })).toThrow();
+    expect(() => createRound({ id: "r", course: course9, startHole: 0, now: 0 })).toThrow();
+  });
+  it("sale de un hoyo cualquiera y da la vuelta completa", () => {
+    const r = createRound({ id: "r", course: course18, startHole: 7, now: 0 });
+    expect(r.currentHole).toBe(7);
+    expect(r.holeOrder).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 1, 2, 3, 4, 5, 6]);
+    expect(playOrder(9, 4)).toEqual([4, 5, 6, 7, 8, 9, 1, 2, 3]);
   });
 });
 

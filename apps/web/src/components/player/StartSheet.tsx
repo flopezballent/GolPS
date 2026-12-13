@@ -39,7 +39,7 @@ export function StartSheet({
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end" role="dialog" aria-modal="true" aria-labelledby="start-sheet-title">
       <button className="absolute inset-0 bg-black/55" aria-label={t("back")} onClick={onClose} />
-      <div className="relative mx-auto flex w-full max-w-md flex-col gap-5 rounded-t-[28px] bg-augusta-deep px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 text-cream shadow-2xl">
+      <div className="relative mx-auto flex max-h-[100dvh] w-full max-w-md flex-col gap-5 overflow-y-auto [@media(max-height:640px)]:gap-3 rounded-t-[28px] bg-augusta-deep px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 text-cream shadow-2xl">
         <span className="mx-auto h-1.5 w-10 rounded-full bg-cream/30" aria-hidden />
         <div className="flex items-center justify-between">
           <h2 id="start-sheet-title" className="font-display text-[28px] font-bold leading-tight">
@@ -53,15 +53,16 @@ export function StartSheet({
         {holes.length > 1 ? (
           <section className="flex flex-col gap-2">
             <h3 className={label}>{t("startHole")}</h3>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-6 gap-1.5">
               {holes.map((n) => (
                 <button
                   key={n}
                   onClick={() => setStartHole(n)}
                   aria-pressed={startHole === n}
-                  className={`h-14 rounded-[16px] text-lg font-bold ${startHole === n ? "bg-cream text-ink" : "border-[1.5px] border-cream/50 text-cream"}`}
+                  aria-label={t("startHoleN", { n })}
+                  className={`h-11 rounded-[12px] text-lg font-bold tabular [@media(max-height:640px)]:h-10 ${startHole === n ? "bg-cream text-ink" : "border-[1.5px] border-cream/35 text-cream"}`}
                 >
-                  {t("startHoleN", { n })}
+                  {n}
                 </button>
               ))}
             </div>
@@ -79,7 +80,7 @@ export function StartSheet({
                   key={c}
                   onClick={() => setTee(c)}
                   aria-pressed={on}
-                  className={`flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 text-lg font-bold ${on ? "ring-[3px] ring-gold ring-offset-2 ring-offset-augusta-deep" : ""}`}
+                  className={`flex h-14 items-center justify-center gap-2 rounded-[16px] border-2 text-lg font-bold [@media(max-height:640px)]:h-11 ${on ? "ring-[3px] ring-gold ring-offset-2 ring-offset-augusta-deep" : ""}`}
                   style={{ background: s.bg, color: s.fg, borderColor: c === "black" ? "rgba(246,241,225,0.35)" : s.bg }}
                 >
                   {on ? <IconCheck width={18} height={18} strokeWidth={2.6} /> : null}
@@ -97,7 +98,7 @@ export function StartSheet({
 
         <Button
           variant="gold"
-          className="h-[60px] font-display text-[22px]"
+          className="h-[60px] font-display text-[22px] [@media(max-height:640px)]:h-[52px]"
           disabled={starting}
           onClick={() => onStart({ startHole: holes.includes(startHole) ? startHole : 1, tee })}
         >

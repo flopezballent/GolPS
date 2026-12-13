@@ -52,9 +52,9 @@ export function playOrder(holesCount: number, startHole: number): number[] {
   return Array.from({ length: holesCount }, (_, i) => ((startHole - 1 + i) % holesCount) + 1);
 }
 
-/** Hoyos de salida permitidos: el 1 siempre; el 10 en canchas de 18. */
+/** Hoyos de salida permitidos: cualquiera de la cancha (después del último sigue el 1). */
 export function allowedStartHoles(holesCount: number): number[] {
-  return holesCount === 18 ? [1, 10] : [1];
+  return Array.from({ length: holesCount }, (_, i) => i + 1);
 }
 
 export function createRound(args: { id: string; course: CourseSnapshot; startHole?: number; tee?: TeeColor; now: number }): Round {

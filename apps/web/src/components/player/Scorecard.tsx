@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { coursePar, formatVsPar, getScore, holeOf, totals, type Round } from "@golps/core";
 import { IconChevronLeft } from "@/components/ui/Icons";
 import { TeeDot } from "@/lib/player/tees";
+import { HoleReview } from "./HoleReview";
 import { SyncStatus } from "./SyncStatus";
 
 /** Tarjeta de la ronda: resumen y cada nueve en horizontal (los dos siempre a la vista). */
@@ -23,6 +25,8 @@ export function Scorecard({
   const numbers = Array.from({ length: round.course.holesCount }, (_, i) => i + 1);
   const nines = round.course.holesCount === 18 ? [numbers.slice(0, 9), numbers.slice(9)] : [numbers];
   const tot = totals(round);
+  // Ronda terminada: hoyo abierto en el repaso (recorrido de los golpes).
+  const [review, setReview] = useState<number | null>(null);
 
   const nineName = (i: number) => (nines.length > 1 ? (i === 0 ? t("out") : t("in")) : t("holesTitle"));
   const nineRange = (nine: number[]) => `${t("holesRange")} ${nine[0]}–${nine[nine.length - 1]}`;
@@ -90,7 +94,13 @@ export function Scorecard({
                     {nine.map((n) => (
                       <th key={n} className="h-10 p-0">
                         {finished ? (
-                          n
+                          <button
+                            onClick={() => setReview(n)}
+                            aria-label={`${t("reviewHole")} ${n}`}
+                            className="h-10 w-full font-bold text-augusta underline decoration-augusta/40 decoration-2 underline-offset-4"
+                          >
+                            {n}
+                          </button>
                         ) : (
                           <button
                             onClick={() => onGoToHole(n)}
@@ -154,8 +164,10 @@ export function Scorecard({
             </section>
           );
         })}
+        {finished ? <p className="text-center font-display text-sm italic text-cream/80">{t("reviewHint")}</p> : null}
       </div>
 
+      {review != null ? <HoleReview round={round} holeNumber={review} onClose={() => setReview(null)} onNavigate={setReview} /> : null}
       <div className="pb-[env(safe-area-inset-bottom)]" aria-hidden />
     </div>
   );

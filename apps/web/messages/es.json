@@ -241,7 +241,12 @@
     "account": "Tu cuenta",
     "clubAccess": "Soy de un club",
     "deleteRound": "Eliminar",
-    "roundDeleted": "Ronda eliminada"
+    "roundDeleted": "Ronda eliminada",
+    "reviewHole": "Ver recorrido del hoyo",
+    "reviewHint": "Tocá el número de un hoyo para ver el recorrido de tus golpes.",
+    "shotN": "Golpe {n}",
+    "toGreenCenter": "al centro del green",
+    "noShotsMarked": "No marcaste golpes en este hoyo."
   },
   "parts": {
     "tee": "Tee",

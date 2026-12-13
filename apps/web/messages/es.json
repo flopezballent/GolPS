@@ -239,7 +239,9 @@
     "legendDouble": "D. bogey+",
     "history": "Historial",
     "account": "Tu cuenta",
-    "clubAccess": "Soy de un club"
+    "clubAccess": "Soy de un club",
+    "deleteRound": "Eliminar",
+    "roundDeleted": "Ronda eliminada"
   },
   "parts": {
     "tee": "Tee",

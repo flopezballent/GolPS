@@ -99,6 +99,14 @@ export function openApiDocument(serverUrl = "/") {
           parameters: [{ name: "roundId", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
           responses: { "200": jsonBody("GetMyRoundResponse", "Ronda"), ...errorResponses },
         },
+        delete: {
+          operationId: "deleteMyRound",
+          summary: "Eliminar una ronda del usuario con sus hoyos y golpes (idempotente)",
+          tags: ["Rondas"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "roundId", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+          responses: { "204": { description: "Ronda eliminada (o ya no existía)" }, ...errorResponses },
+        },
       },
     },
     components: {

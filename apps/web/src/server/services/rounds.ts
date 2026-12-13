@@ -108,3 +108,9 @@ export async function getMyRound(db: SupabaseClient, id: string): Promise<RoundU
     })),
   };
 }
+
+/** Borra una ronda del usuario (con sus hoyos y golpes). Idempotente: si no existe, no falla. */
+export async function deleteMyRound(db: SupabaseClient, id: string): Promise<void> {
+  const { error } = await db.from("rounds").delete().eq("id", id);
+  if (error) throw fromPg(error, "No se pudo eliminar la ronda");
+}

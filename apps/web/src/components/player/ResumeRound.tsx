@@ -7,8 +7,11 @@ import type { Round } from "@golps/core";
 import { getPlayerSession } from "@/lib/player/session";
 import { getCurrentRoundId, isRoundOf, loadRound } from "@/lib/player/store";
 
-/** Acceso rápido a la ronda sin terminar guardada en el dispositivo. */
-export function ResumeRound() {
+/**
+ * Acceso rápido a la ronda sin terminar guardada en el dispositivo.
+ * `hiddenId`: ronda que se está eliminando (no se muestra).
+ */
+export function ResumeRound({ hiddenId = null }: { hiddenId?: string | null }) {
   const t = useTranslations("home");
   const [round, setRound] = useState<Round | null>(null);
 
@@ -24,7 +27,7 @@ export function ResumeRound() {
     };
   }, []);
 
-  if (!round) return null;
+  if (!round || round.id === hiddenId) return null;
   return (
     <Link href={`/round/${round.id}`} className="flex min-h-[72px] items-center justify-between gap-3 rounded-[20px] bg-cream px-4 py-3 text-ink">
       <span className="flex min-w-0 flex-col">

@@ -6,6 +6,7 @@
 import { createStore, get, set } from "idb-keyval";
 import { roundToUpload, type Round } from "@golps/core";
 import { getPlayerSession } from "./session";
+import { flushDeletes } from "./deletions";
 import { listRounds, saveRound } from "./store";
 
 const syncStore = typeof indexedDB !== "undefined" ? createStore("golps-sync", "synced") : undefined;
@@ -111,6 +112,7 @@ export function syncPending(): Promise<number> {
     try {
       const session = await getPlayerSession();
       if (!session) return 0;
+      await flushDeletes();
       let n = 0;
       for (let r of await resyncRoundsWithShots(await listRounds(session.userId))) {
         if (!r.userId) {

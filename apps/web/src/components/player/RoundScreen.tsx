@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   addPutts,
   addStrokes,
   adjacentHole,
+  finishRound,
   formatVsPar,
   getScore,
   goToHole,
@@ -21,24 +23,26 @@ import {
   type LocationError,
   type Round,
 } from "@golps/core";
-import { IconChevronLeft, IconChevronRight, IconClose, IconFlag } from "@/components/ui/Icons";
+import { IconChevronLeft, IconChevronRight, IconClose, IconExit, IconFlag } from "@/components/ui/Icons";
 import { useLocation } from "@/lib/location/useLocation";
-import { loadRound, saveRound } from "@/lib/player/store";
+import { loadRound, saveRound, setCurrentRoundId } from "@/lib/player/store";
 import { downloadRound } from "@/lib/player/remote";
 import { scheduleSync } from "@/lib/player/sync";
 import { useUnit } from "@/lib/player/useUnit";
 import { useWakeLock } from "@/lib/player/useWakeLock";
 import { TeeDot } from "@/lib/player/tees";
+import { ExitSheet } from "./ExitSheet";
 import { HoleMiniMap } from "./HoleMiniMap";
 import { RoundMap } from "./RoundMap";
 import { Scorecard } from "./Scorecard";
 
-type Overlay = "none" | "map" | "card";
+type Overlay = "none" | "map" | "card" | "exit";
 
 export function RoundScreen({ roundId }: { roundId: string }) {
   const t = useTranslations("player");
   const [round, setRound] = useState<Round | null | undefined>(undefined);
   const [overlay, setOverlay] = useState<Overlay>("none");
+  const router = useRouter();
   const [unit] = useUnit();
   const { fix: gpsFix, error: geoError } = useLocation(round?.status === "in_progress");
   useWakeLock(round?.status === "in_progress");
@@ -100,6 +104,13 @@ export function RoundScreen({ roundId }: { roundId: string }) {
     }
   }
 
+  /** Cierra la ronda; la pantalla pasa a la tarjeta final. */
+  function finish(r: Round) {
+    setRound(r);
+    setCurrentRoundId(null);
+    void saveRound(r).then(() => scheduleSync(r, 0));
+  }
+
   if (round === undefined) return <div className="fixed inset-0 bg-augusta" aria-busy />;
   if (round === null) {
     return (
@@ -121,10 +132,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           go(n);
           setOverlay("none");
         }}
-        onFinish={(r) => {
-          setRound(r);
-          void saveRound(r).then(() => scheduleSync(r, 0));
-        }}
+        onFinish={finish}
       />
     );
   }
@@ -255,18 +263,35 @@ export function RoundScreen({ roundId }: { roundId: string }) {
             plusLabel={t("morePutt")}
           />
         </section>
-        <button
-          onClick={() => setOverlay("card")}
-          className="flex h-14 w-full items-center justify-center gap-2.5 rounded-[16px] bg-gold text-ink shadow-lg active:brightness-90 [@media(max-height:640px)]:h-12"
-        >
-          <span className="font-display text-xl font-bold">{t("card")}</span>
-          {tot.holesPlayed > 0 ? (
-            <span className="text-sm font-bold text-ink/70 tabular">
-              {tot.strokes} ({formatVsPar(tot.vsPar)})
-            </span>
-          ) : null}
-        </button>
+        <div className="flex gap-2.5">
+          <button
+            onClick={() => setOverlay("card")}
+            className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-[16px] bg-gold text-ink shadow-lg active:brightness-90 [@media(max-height:640px)]:h-12"
+          >
+            <span className="font-display text-xl font-bold">{t("card")}</span>
+            {tot.holesPlayed > 0 ? (
+              <span className="text-sm font-bold text-ink/70 tabular">
+                {tot.strokes} ({formatVsPar(tot.vsPar)})
+              </span>
+            ) : null}
+          </button>
+          <button
+            onClick={() => setOverlay("exit")}
+            aria-label={t("exitRound")}
+            className={`flex size-14 shrink-0 items-center justify-center rounded-[16px] shadow-lg active:bg-black/40 [@media(max-height:640px)]:size-12 ${glass}`}
+          >
+            <IconExit width={24} height={24} strokeWidth={2.2} />
+          </button>
+        </div>
       </div>
+
+      {overlay === "exit" ? (
+        <ExitSheet
+          onCancel={() => setOverlay("none")}
+          onFinish={() => finish(finishRound(round, Date.now()))}
+          onLeave={() => router.push("/")}
+        />
+      ) : null}
 
       {overlay === "map" ? (
         <RoundMap

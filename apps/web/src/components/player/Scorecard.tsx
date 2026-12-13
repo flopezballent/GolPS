@@ -5,7 +5,6 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { coursePar, finishRound, formatVsPar, getScore, holeOf, totals, type Round } from "@golps/core";
 import { IconChevronLeft } from "@/components/ui/Icons";
-import { setCurrentRoundId } from "@/lib/player/store";
 import { TeeDot } from "@/lib/player/tees";
 import { SyncStatus } from "./SyncStatus";
 
@@ -32,7 +31,6 @@ export function Scorecard({
   function finish() {
     if (!confirm(t("finishConfirm"))) return;
     onFinish(finishRound(round, Date.now()));
-    setCurrentRoundId(null);
   }
 
   const nineName = (i: number) => (nines.length > 1 ? (i === 0 ? t("out") : t("in")) : t("holesTitle"));

@@ -14,9 +14,10 @@ import {
   polygonAreaM2,
   polygonCentroid,
   ringProblem,
+  TEE_COLORS,
   type DistanceUnit,
-  type HolePart,
   type LatLng,
+  type TeeColor,
 } from "@golps/core";
 import { saveHoleAction } from "@/app/admin/actions";
 import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
@@ -25,6 +26,7 @@ import { UnitToggle } from "@/components/player/UnitToggle";
 import { Button } from "@/components/ui/Button";
 import { IconChevronLeft, IconChevronRight, IconEye, IconFit, IconPencil, IconTrash } from "@/components/ui/Icons";
 import type { HoleDetail } from "@/lib/domain";
+import { TEE_STYLE } from "@/lib/player/tees";
 
 interface Props {
   courseId: string;
@@ -38,6 +40,14 @@ interface Props {
 }
 
 type Mode = "edit" | "preview";
+/** Lo que se edita: el green o la salida de un color. */
+type Part = "green" | TeeColor;
+const isTee = (p: Part): p is TeeColor => p !== "green";
+/** Orden para elegir la salida principal (la misma regla que usa la base). */
+const TEE_PRIORITY: TeeColor[] = ["white", "blue", "black", "red"];
+/** Letra en el chinche y el chip de cada salida. */
+const TEE_LETTER: Record<TeeColor, string> = { black: "N", blue: "A", white: "B", red: "R" };
+type Tees = Partial<Record<TeeColor, LatLng>>;
 
 // Margen para encuadrar sin que el hoyo quede debajo de las barras superpuestas.
 const FIT_PADDING = { top: 170, bottom: 190, left: 50, right: 50 };
@@ -49,6 +59,10 @@ const roundBtn = `${roundBtnBase} bg-augusta-deep/85 text-cream active:bg-august
 
 const vertexId = (i: number) => `v-${i}`;
 const midId = (i: number) => `m-${i}`;
+const teeIdColor = (id: string): TeeColor | null => {
+  const c = id.startsWith("tee-") ? id.slice(4) : null;
+  return c && (TEE_COLORS as readonly string[]).includes(c) ? (c as TeeColor) : null;
+};
 const parseId = (id: string): { type: "v" | "m"; index: number } | null => {
   const m = /^(v|m)-(\d+)$/.exec(id);
   return m ? { type: m[1] as "v" | "m", index: Number(m[2]) } : null;
@@ -61,11 +75,14 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
 
   const [par, setPar] = useState(hole.par);
   const [handicap, setHandicap] = useState<number | null>(hole.handicap);
-  const [tee, setTeeState] = useState<LatLng | null>(hole.tee);
+  // Salidas por color (si el hoyo es de antes y solo tiene la principal, se toma como Blancas).
+  const [tees, setTeesState] = useState<Tees>(() =>
+    hole.tees && Object.keys(hole.tees).length ? hole.tees : hole.tee ? { white: hole.tee } : {},
+  );
   const [green, setGreenState] = useState<LatLng[]>(hole.green ?? []);
-  const [teeDirty, setTeeDirty] = useState(false);
+  const [teesDirty, setTeesDirty] = useState<TeeColor[]>([]);
   const [greenDirty, setGreenDirty] = useState(false);
-  const [selected, setSelected] = useState<HolePart>(() => (!hole.tee ? "tee" : "green"));
+  const [selected, setSelected] = useState<Part>(() => (!hole.tee ? "white" : "green"));
   const [selectedVertex, setSelectedVertex] = useState<number | null>(null);
   const [mode, setMode] = useState<Mode>("edit");
   const [parOpen, setParOpen] = useState(false);
@@ -74,7 +91,10 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [saving, startSaving] = useTransition();
 
-  const dirty = teeDirty || greenDirty || par !== hole.par || handicap !== hole.handicap;
+  const dirty = teesDirty.length > 0 || greenDirty || par !== hole.par || handicap !== hole.handicap;
+  const primaryTee = TEE_PRIORITY.map((c) => tees[c]).find(Boolean) ?? null;
+  /** Salida de referencia: la elegida (si está cargada) o la principal. */
+  const refTee = (isTee(selected) && tees[selected]) || primaryTee;
 
   useEffect(() => {
     if (!dirty) return;
@@ -89,22 +109,27 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
     return () => clearTimeout(id);
   }, [message]);
 
-  const allPoints = useMemo(() => [...(tee ? [tee] : []), ...green], [tee, green]);
+  const allPoints = useMemo(() => [...TEE_COLORS.flatMap((c) => (tees[c] ? [tees[c]] : [])), ...green], [tees, green]);
   const prevCenter = prevHoleGreen ? polygonCentroid(prevHoleGreen) : null;
   const initialCenter = centerOf(allPoints) ?? prevCenter ?? courseLocation ?? { lat: -38.4, lng: -63.6 };
   const initialZoom = allPoints.length || prevCenter || courseLocation ? 17 : 4;
   const centroid = green.length >= 3 ? polygonCentroid(green) : null;
   const problem = green.length > 0 ? ringProblem(green) : null;
 
-  /** Green elegido → zoom al green (para poder tocar vértices); tee → hoyo completo. */
-  function fitTo(part: HolePart) {
+  /** Green elegido → zoom al green (para poder tocar vértices); salida → hoyo completo. */
+  function fitTo(part: Part) {
     if (part === "green" && green.length >= 2) mapRef.current?.fitPoints(green, { maxZoom: 20 });
     else if (allPoints.length >= 2) mapRef.current?.fitPoints(allPoints);
   }
 
-  function setTee(p: LatLng | null) {
-    setTeeState(p);
-    setTeeDirty(true);
+  function setTee(color: TeeColor, p: LatLng | null) {
+    setTeesState((prev) => {
+      const next = { ...prev };
+      if (p) next[color] = p;
+      else delete next[color];
+      return next;
+    });
+    setTeesDirty((d) => (d.includes(color) ? d : [...d, color]));
     setMessage(null);
   }
 
@@ -114,13 +139,9 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
     setMessage(null);
   }
 
-  /** Clic en el mapa: ubica el tee o agrega un vértice al green en ese punto. */
+  /** Clic en el mapa: ubica la salida elegida o agrega un vértice al green en ese punto. */
   function addAt(c: LatLng) {
-    if (selected === "tee") {
-      setTee(c);
-      if (green.length === 0) setSelected("green");
-      return;
-    }
+    if (isTee(selected)) return setTee(selected, c);
     if (selectedVertex != null) {
       setGreen(insertVertex(green, selectedVertex, c));
       setSelectedVertex(selectedVertex + 1);
@@ -129,9 +150,9 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
     }
   }
 
-  /** Tacho: borra el tee, el vértice elegido o (sin elegido) el último vértice. */
+  /** Tacho: borra la salida elegida, el vértice elegido o (sin elegido) el último vértice. */
   function removeSelected() {
-    if (selected === "tee") return setTee(null);
+    if (isTee(selected)) return setTee(selected, null);
     if (green.length === 0) return;
     const i = selectedVertex ?? green.length - 1;
     setGreen(green.filter((_, j) => j !== i));
@@ -146,7 +167,8 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
 
   function onMarkerDragEnd(id: string, p: LatLng) {
     if (id === "player") return setPlayer(p);
-    if (id === "tee") return setTee(p);
+    const teeColor = teeIdColor(id);
+    if (teeColor) return setTee(teeColor, p);
     const parsed = parseId(id);
     if (!parsed) return;
     if (parsed.type === "v") {
@@ -164,8 +186,8 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
     if (parsed?.type === "v") {
       setSelected("green");
       setSelectedVertex((cur) => (cur === parsed.index ? null : parsed.index));
-    } else if (id === "tee" && mode === "edit") {
-      setSelected("tee");
+    } else if (teeIdColor(id) && mode === "edit") {
+      setSelected(teeIdColor(id)!);
     }
   }
 
@@ -173,7 +195,20 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
 
   const markers = useMemo<MapMarker[]>(() => {
     const ms: MapMarker[] = [];
-    if (tee) ms.push({ id: "tee", kind: "tee", position: tee, draggable: mode === "edit", active: mode === "edit" && selected === "tee" });
+    for (const c of TEE_COLORS) {
+      const p = tees[c];
+      if (!p) continue;
+      ms.push({
+        id: `tee-${c}`,
+        kind: "tee",
+        position: p,
+        label: TEE_LETTER[c],
+        fill: TEE_STYLE[c].bg,
+        textColor: TEE_STYLE[c].fg,
+        draggable: mode === "edit",
+        active: mode === "edit" && selected === c,
+      });
+    }
     if (mode === "edit" && selected === "green") {
       green.forEach((v, i) => ms.push({ id: vertexId(i), kind: "vertex", position: v, draggable: true, active: i === selectedVertex }));
       if (green.length >= 2) edgeMidpoints(green).forEach((m, i) => ms.push({ id: midId(i), kind: "midpoint", position: m, draggable: true }));
@@ -187,7 +222,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
       if (player) ms.push({ id: "player", kind: "player", position: player, draggable: true });
     }
     return ms;
-  }, [tee, green, mode, selected, selectedVertex, player, distances]);
+  }, [tees, green, mode, selected, selectedVertex, player, distances]);
 
   const polygons = useMemo<MapPolygon[]>(
     () => (green.length >= 3 ? [{ id: "green", kind: "green", points: green, active: mode === "edit" && selected === "green" }] : []),
@@ -197,19 +232,19 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
   const lines = useMemo<MapLine[]>(() => {
     const ls: MapLine[] = [];
     if (green.length === 2) ls.push({ id: "green-partial", points: green });
-    const origin = mode === "preview" ? player : tee;
+    const origin = mode === "preview" ? player : refTee;
     const end = mode === "preview" && distances?.method === "line" ? distances.back.point : centroid;
     if (origin && end) ls.push({ id: "aim", points: [origin, end], dashed: true });
     return ls;
-  }, [green, mode, player, tee, centroid, distances]);
+  }, [green, mode, player, refTee, centroid, distances]);
 
   function toggleMode() {
     if (mode === "edit") {
       setMode("preview");
       setParOpen(false);
       setSelectedVertex(null);
-      setPlayer((prev) => prev ?? tee ?? centerOf(allPoints) ?? initialCenter);
-      fitTo("tee"); // hoyo completo: el jugador simulado arranca en el tee
+      setPlayer((prev) => prev ?? refTee ?? centerOf(allPoints) ?? initialCenter);
+      fitTo("white"); // hoyo completo: el jugador simulado arranca en la salida
     } else {
       setMode("edit");
     }
@@ -220,13 +255,15 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
       setMessage({ tone: "error", text: t("hole.greenTooFew") });
       return;
     }
-    const changes: { tee?: (LatLng & { source: "map" }) | null; green?: LatLng[] | null } = {};
-    if (teeDirty) changes.tee = tee ? { ...tee, source: "map" } : null;
+    const changes: { tees?: Partial<Record<TeeColor, (LatLng & { source: "map" }) | null>>; green?: LatLng[] | null } = {};
+    if (teesDirty.length) {
+      changes.tees = Object.fromEntries(teesDirty.map((c) => [c, tees[c] ? { ...tees[c]!, source: "map" as const } : null]));
+    }
     if (greenDirty) changes.green = green.length >= 3 ? green : null;
     startSaving(async () => {
       const r = await saveHoleAction(courseId, hole.id, { par, handicap, changes });
       if (r.ok) {
-        setTeeDirty(false);
+        setTeesDirty([]);
         setGreenDirty(false);
         setMessage({ tone: "success", text: t("common.saved") });
         router.refresh();
@@ -241,25 +278,26 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
   }
 
   const duplicate = handicap != null ? otherHandicaps.find((o) => o.handicap === handicap) : undefined;
-  const teeToCenter = tee && centroid ? haversineMeters(tee, centroid) : null;
+  /** Largo del hoyo desde cada salida cargada (al centro del green). */
+  const lengths = centroid ? TEE_COLORS.flatMap((c) => (tees[c] ? [{ c, m: haversineMeters(tees[c]!, centroid) }] : [])) : [];
   const base = `/admin/courses/${courseId}`;
 
   // Texto de estado de la parte seleccionada.
   let statusTitle: string;
   let statusDetail: string | null = null;
   let statusWarn: string | null = null;
-  if (selected === "tee") {
-    statusTitle = t("parts.tee");
-    statusDetail = !tee
+  if (isTee(selected)) {
+    const p = tees[selected];
+    statusTitle = t("player.teeLabel", { tee: t(`player.tees.${selected}`) });
+    statusDetail = !p
       ? t("hole.notPlaced")
-      : teeDirty
+      : teesDirty.includes(selected)
         ? t("common.unsavedChanges")
-        : hole.teeMeta?.source === "gps"
-          ? t("hole.source.gps", { accuracy: hole.teeMeta.accuracy_m ?? "?" })
-          : hole.teeMeta?.source === "seed"
-            ? t("hole.source.seed")
-            : t("hole.source.map");
-    if (!tee) statusWarn = t("hole.teeClickHint");
+        : centroid
+          ? t("hole.teeToGreen", { distance: `${Math.round(metersTo(haversineMeters(p, centroid), "yd"))} yd` })
+          : null;
+    if (!primaryTee) statusWarn = t("hole.needOneTee");
+    else if (!p) statusWarn = t("hole.teeClickHint");
   } else {
     statusTitle = t("parts.green");
     statusDetail =
@@ -276,23 +314,41 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
 
   const navBtn = (disabled: boolean) =>
     `flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-black/25 text-cream ${disabled ? "pointer-events-none opacity-25" : "active:bg-black/40"}`;
-  const chip = (part: HolePart) => {
-    const placed = part === "tee" ? !!tee : green.length >= 3;
-    const style = part === "tee" ? { background: "#1d4ed8", color: "#fff" } : { background: "#16a34a", color: "#fff" };
+  const chipBase = "flex h-11 items-center justify-center rounded-[14px] border-2 text-base font-extrabold min-[380px]:h-12";
+  const chipRing = (on: boolean) => (on ? "ring-[3px] ring-gold ring-offset-2 ring-offset-augusta-deep" : "");
+  const select = (part: Part) => {
+    setSelected(part);
+    setSelectedVertex(null);
+    fitTo(part);
+  };
+  const teeChip = (c: TeeColor) => {
+    const placed = !!tees[c];
+    const name = t("player.teeLabel", { tee: t(`player.tees.${c}`) });
     return (
       <button
-        key={part}
-        onClick={() => {
-          setSelected(part);
-          setSelectedVertex(null);
-          fitTo(part);
-        }}
-        aria-pressed={selected === part}
-        aria-label={`${t(`parts.${part}`)}${placed ? "" : ` (${t("hole.notPlaced")})`}`}
-        style={placed ? style : undefined}
-        className={`flex h-11 items-center justify-center rounded-[14px] border-2 px-3 text-base font-extrabold min-[380px]:h-12 ${part === "green" ? "min-w-20" : "min-w-12"} ${placed ? "border-cream/40" : "border-dashed border-cream/45 bg-transparent text-cream/65"} ${selected === part ? "ring-[3px] ring-gold ring-offset-2 ring-offset-augusta-deep" : ""}`}
+        key={c}
+        onClick={() => select(c)}
+        aria-pressed={selected === c}
+        aria-label={`${name}${placed ? "" : ` (${t("hole.notPlaced")})`}`}
+        title={name}
+        style={placed ? { background: TEE_STYLE[c].bg, color: TEE_STYLE[c].fg } : undefined}
+        className={`${chipBase} w-10 min-[380px]:w-11 ${placed ? "border-cream/40" : "border-dashed border-cream/45 bg-transparent text-cream/65"} ${chipRing(selected === c)}`}
       >
-        {part === "tee" ? "T" : t("parts.green")}
+        {TEE_LETTER[c]}
+      </button>
+    );
+  };
+  const greenChip = () => {
+    const placed = green.length >= 3;
+    return (
+      <button
+        onClick={() => select("green")}
+        aria-pressed={selected === "green"}
+        aria-label={`${t("parts.green")}${placed ? "" : ` (${t("hole.notPlaced")})`}`}
+        style={placed ? { background: "#16a34a", color: "#fff" } : undefined}
+        className={`${chipBase} min-w-[72px] px-2.5 ${placed ? "border-cream/40" : "border-dashed border-cream/45 bg-transparent text-cream/65"} ${chipRing(selected === "green")}`}
+      >
+        {t("parts.green")}
       </button>
     );
   };
@@ -391,10 +447,21 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
             {duplicate ? (
               <p className="text-sm font-bold text-gold">⚠ {t("hole.duplicateHandicap", { handicap: duplicate.handicap, other: duplicate.number })}</p>
             ) : null}
-            {teeToCenter != null ? (
-              <p className="text-sm text-cream/75">
-                {t("hole.lengthFromTee", { distance: `${Math.round(metersTo(teeToCenter, "yd"))} yd / ${Math.round(teeToCenter)} m` })}
-              </p>
+            {lengths.length ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-cream/80">
+                <span>{t("hole.lengths")}</span>
+                {lengths.map(({ c, m }) => (
+                  <span key={c} className="inline-flex items-center gap-1.5 font-semibold tabular">
+                    <span
+                      className="size-2.5 rounded-full border border-cream/50"
+                      style={{ background: TEE_STYLE[c].bg }}
+                      aria-hidden
+                    />
+                    <span className="sr-only">{t(`player.tees.${c}`)}</span>
+                    {Math.round(metersTo(m, "yd"))} yd
+                  </span>
+                ))}
+              </div>
             ) : null}
           </div>
         ) : null}
@@ -403,7 +470,7 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
         <div className="flex w-full max-w-xl justify-end gap-2">
           {allPoints.length >= 2 ? (
             <button
-              onClick={() => fitTo(mode === "edit" ? selected : "tee")}
+              onClick={() => fitTo(mode === "edit" ? selected : "white")}
               aria-label={mode === "edit" && selected === "green" ? t("hole.fitGreen") : t("hole.fitHole")}
               title={mode === "edit" && selected === "green" ? t("hole.fitGreen") : t("hole.fitHole")}
               className={roundBtn}
@@ -448,14 +515,14 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
               ) : null}
             </div>
             <div className={`${panel} flex items-center gap-1.5 p-2`} role="toolbar" aria-label={t("hole.selectPoint")}>
-              {chip("tee")}
-              {chip("green")}
+              {TEE_COLORS.map(teeChip)}
+              {greenChip()}
               <span className="mx-0.5 h-9 w-px bg-cream/20" aria-hidden />
               <button
                 onClick={removeSelected}
-                disabled={selected === "tee" ? !tee : green.length === 0}
-                aria-label={selected === "tee" ? t("hole.deleteTee") : selectedVertex != null ? t("hole.deleteVertex") : t("hole.deleteLastVertex")}
-                title={selected === "tee" ? t("hole.deleteTee") : selectedVertex != null ? t("hole.deleteVertex") : t("hole.deleteLastVertex")}
+                disabled={isTee(selected) ? !tees[selected] : green.length === 0}
+                aria-label={isTee(selected) ? t("hole.deleteTee") : selectedVertex != null ? t("hole.deleteVertex") : t("hole.deleteLastVertex")}
+                title={isTee(selected) ? t("hole.deleteTee") : selectedVertex != null ? t("hole.deleteVertex") : t("hole.deleteLastVertex")}
                 className="flex size-11 items-center justify-center rounded-[14px] bg-burgundy text-cream disabled:opacity-30 min-[380px]:size-12"
               >
                 <IconTrash width={24} height={24} />

@@ -19,6 +19,7 @@ import {
   metersTo,
   polygonCentroid,
   shotsOf,
+  teeFor,
   totals,
   undoLastShot,
   type DistanceUnit,
@@ -197,8 +198,9 @@ export function RoundScreen({ roundId }: { roundId: string }) {
 
   const holeNumber = round.currentHole;
   const hole = holeOf(round, holeNumber);
-  // `?? null`: rondas guardadas con el formato anterior (3 puntos) no tienen tee/green.
-  const tee = hole?.tee ?? null;
+  // Salida del color elegido (o la principal si el hoyo no la tiene). `null`: rondas guardadas
+  // con el formato anterior (3 puntos) no tienen tee/green.
+  const tee = hole ? teeFor(hole, round.tee) : null;
   const green = hole?.green && hole.green.length >= 3 ? hole.green : null;
   const greenCenter = green ? polygonCentroid(green) : null;
   const gd = fix && green ? greenDistances(fix, green) : null;
@@ -231,6 +233,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         attributionBottom={chrome.bottom + 12}
         attributionLeft
         shots={shots}
+        teeColor={round.tee}
       />
       {/* Viñetas arriba y abajo para que los paneles se lean sobre cualquier imagen */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-augusta-deep/70 to-transparent" aria-hidden />
@@ -407,6 +410,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           onMovePlayer={sim ? setSim : undefined}
           onClose={() => setOverlay("none")}
           shots={shots}
+          teeColor={round.tee}
         />
       ) : null}
     </div>

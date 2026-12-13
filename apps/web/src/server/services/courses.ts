@@ -1,5 +1,5 @@
 import "server-only";
-import type { LatLng } from "@golps/core";
+import type { LatLng, TeeColor } from "@golps/core";
 import type { ClubWithCourses, CourseDetail, CourseSummary, HoleDetail, PointMeta } from "@/lib/domain";
 import { createClient } from "@/lib/supabase/server";
 import { isSuperadmin, requireUser } from "@/server/auth";
@@ -27,6 +27,7 @@ interface HoleRow {
   par: number;
   handicap: number | null;
   tee: LatLng | null;
+  tees: Partial<Record<TeeColor, LatLng>> | null;
   green: LatLng[] | null;
   tee_meta: PointMeta | null;
   green_meta: PointMeta | null;
@@ -34,7 +35,7 @@ interface HoleRow {
 }
 
 const COURSE_COLS = "id, club_id, club_name, name, holes_count, city, address, is_active, location";
-const HOLE_COLS = "id, course_id, number, par, handicap, tee, green, tee_meta, green_meta, is_complete";
+const HOLE_COLS = "id, course_id, number, par, handicap, tee, tees, green, tee_meta, green_meta, is_complete";
 
 function toCourse(r: CourseRow, completeHoles: number): CourseSummary {
   return {
@@ -59,6 +60,7 @@ function toHole(r: HoleRow): HoleDetail {
     par: r.par,
     handicap: r.handicap,
     tee: r.tee,
+    tees: r.tees ?? {},
     green: r.green,
     teeMeta: r.tee_meta,
     greenMeta: r.green_meta,
@@ -191,6 +193,8 @@ export interface HoleInput {
   /** Solo se modifican las claves presentes; null borra. */
   changes: {
     tee?: PointUpdate;
+    /** Salidas por color: la que viene se crea o mueve; null la borra. */
+    tees?: Partial<Record<TeeColor, PointUpdate>>;
     green?: LatLng[] | null;
   };
 }

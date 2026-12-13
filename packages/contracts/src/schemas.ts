@@ -17,7 +17,15 @@ export const HoleSchema = z
     number: z.number().int().min(1).max(18),
     par: z.number().int().min(3).max(6),
     handicap: z.number().int().min(1).max(18).nullable(),
-    tee: LatLngSchema.nullable(),
+    tee: LatLngSchema.nullable().describe("Salida principal (la primera cargada entre Blancas, Azules, Negras, Rojas)."),
+    tees: z
+      .object({
+        black: LatLngSchema.optional(),
+        blue: LatLngSchema.optional(),
+        white: LatLngSchema.optional(),
+        red: LatLngSchema.optional(),
+      })
+      .describe("Salidas por color. Si falta la del color del jugador, se usa `tee`."),
     green: PolygonSchema.nullable().describe(
       "Polígono del green. Entrada/centro/fondo se calculan desde la posición del jugador: punto más cercano, centroide y punto más lejano.",
     ),

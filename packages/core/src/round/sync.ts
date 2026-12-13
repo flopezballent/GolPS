@@ -1,4 +1,5 @@
-import type { CourseSnapshot, HoleScore, Round, RoundStatus, ShotMark, TeeColor } from "./round";
+import type { TeeColor } from "../types";
+import type { CourseSnapshot, HoleScore, Round, RoundStatus, ShotMark } from "./round";
 import { playOrder } from "./round";
 
 /** Ronda tal como viaja a la API (independiente del almacenamiento local). */

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CourseDetailDto, CourseSummaryDto, ListCoursesQuery } from "@golps/contracts";
-import type { LatLng } from "@golps/core";
+import type { LatLng, TeeColor } from "@golps/core";
 import { fromPg, ServiceError } from "@/server/errors";
 
 // Datos para el flujo del jugador. Lo consume la API REST (web, mobile, relojes).
@@ -38,7 +38,7 @@ export async function listActiveCourses(db: SupabaseClient, q: ListCoursesQuery)
 export async function getCourseForPlay(db: SupabaseClient, courseId: string): Promise<CourseDetailDto> {
   const [courseRes, holesRes] = await Promise.all([
     db.from("courses_v").select("id, name, club_name, city, holes_count, location, is_active").eq("id", courseId).maybeSingle(),
-    db.from("holes_v").select("number, par, handicap, tee, green").eq("course_id", courseId).order("number"),
+    db.from("holes_v").select("number, par, handicap, tee, tees, green").eq("course_id", courseId).order("number"),
   ]);
   if (courseRes.error) throw fromPg(courseRes.error);
   if (!courseRes.data) throw new ServiceError("Cancha no encontrada", "not_found");
@@ -46,7 +46,14 @@ export async function getCourseForPlay(db: SupabaseClient, courseId: string): Pr
   const c = courseRes.data as {
     id: string; name: string; club_name: string | null; city: string | null; holes_count: number; location: LatLng | null;
   };
-  type HoleRow = { number: number; par: number; handicap: number | null; tee: LatLng | null; green: LatLng[] | null };
+  type HoleRow = {
+    number: number;
+    par: number;
+    handicap: number | null;
+    tee: LatLng | null;
+    tees: Partial<Record<TeeColor, LatLng>> | null;
+    green: LatLng[] | null;
+  };
   return {
     id: c.id,
     name: c.name,
@@ -59,6 +66,7 @@ export async function getCourseForPlay(db: SupabaseClient, courseId: string): Pr
       par: h.par,
       handicap: h.handicap,
       tee: h.tee,
+      tees: h.tees ?? {},
       green: h.green && h.green.length >= 3 ? h.green : null,
     })),
   };

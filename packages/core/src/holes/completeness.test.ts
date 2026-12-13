@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { destinationPoint } from "../geo/distance";
-import { incompleteHoles, isHoleComplete, missingParts } from "./completeness";
+import { incompleteHoles, isHoleComplete, missingParts, teeFor } from "./completeness";
 import type { Hole } from "../types";
 
 const c = { lat: -37.3746, lng: -59.1035 };
@@ -24,5 +24,19 @@ describe("completitud de hoyos", () => {
   it("lista los hoyos incompletos", () => {
     const holes = [full, { ...full, number: 2, green: null }, { ...full, number: 3 }];
     expect(incompleteHoles(holes)).toEqual([2]);
+  });
+});
+
+describe("teeFor", () => {
+  const tee = { lat: 1, lng: 1 };
+  const blue = { lat: 2, lng: 2 };
+  it("usa la salida del color elegido", () => {
+    expect(teeFor({ tee, tees: { white: tee, blue } }, "blue")).toEqual(blue);
+  });
+  it("si el hoyo no tiene ese color, usa la salida principal", () => {
+    expect(teeFor({ tee, tees: { white: tee } }, "red")).toEqual(tee);
+    expect(teeFor({ tee }, "black")).toEqual(tee);
+    expect(teeFor({ tee, tees: { blue } }, null)).toEqual(tee);
+    expect(teeFor({ tee: null }, "white")).toBeNull();
   });
 });

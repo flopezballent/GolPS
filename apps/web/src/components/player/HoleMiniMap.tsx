@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { haversineMeters, holeBearing, polygonCentroid, type GeoFix, type GreenDistances, type LatLng } from "@golps/core";
+import { haversineMeters, holeBearing, polygonCentroid, type GeoFix, type GreenDistances, type LatLng, type TeeColor } from "@golps/core";
 import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
+import { TEE_STYLE } from "@/lib/player/tees";
 
 export const NO_SHOTS: LatLng[] = [];
+
+/** Chinche del tee con el color de la salida del jugador (azul por defecto). */
+export function teeColors(color: TeeColor | undefined): Pick<MapMarker, "fill" | "textColor"> {
+  return color ? { fill: TEE_STYLE[color].bg, textColor: TEE_STYLE[color].fg } : {};
+}
 
 /** Si la primera marca está a menos de esto del tee, se la toma como pegada desde el tee. */
 const AT_TEE_M = 20;
@@ -43,6 +49,7 @@ export function HoleMiniMap({
   attributionBottom = 0,
   attributionLeft = false,
   shots = NO_SHOTS,
+  teeColor,
   className = "",
 }: {
   tee: LatLng | null;
@@ -60,6 +67,8 @@ export function HoleMiniMap({
   attributionLeft?: boolean;
   /** Golpes marcados en el hoyo (en orden). */
   shots?: LatLng[];
+  /** Color de la salida del jugador (pinta el chinche del tee). */
+  teeColor?: TeeColor;
   className?: string;
 }) {
   const mapRef = useRef<GolfMapHandle>(null);
@@ -115,7 +124,7 @@ export function HoleMiniMap({
 
   const markers = useMemo<MapMarker[]>(() => {
     const ms: MapMarker[] = [];
-    if (tee && !near) ms.push({ id: "tee", kind: "tee", position: tee });
+    if (tee && !near) ms.push({ id: "tee", kind: "tee", position: tee, ...teeColors(teeColor) });
     if (distances && showEnds) {
       ms.push({ id: "front", kind: "green_front", position: distances.front.point, variant: "dot" });
       ms.push({ id: "back", kind: "green_back", position: distances.back.point, variant: "dot" });
@@ -124,7 +133,7 @@ export function HoleMiniMap({
     shots.forEach((p, i) => ms.push({ id: `shot-${i}`, kind: "shot", position: p, label: String(i + 1) }));
     if (player && near) ms.push({ id: "player", kind: "player", position: player });
     return ms;
-  }, [tee, near, showEnds, distances, centroid, player, shots]);
+  }, [tee, near, showEnds, distances, centroid, player, shots, teeColor]);
 
   const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
 

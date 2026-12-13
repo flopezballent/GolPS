@@ -146,8 +146,8 @@ export function styleMarkerEl(el: HTMLElement, m: MapMarker) {
   } satisfies Partial<CSSStyleDeclaration>);
   el.innerHTML = `<svg width="${PIN_W}" height="${PIN_H}" viewBox="0 0 ${PIN_W} ${PIN_H}" style="overflow:visible;display:block">
     <path d="M13 ${PIN_H} C13 ${PIN_H} 2 23 2 13 A11 11 0 1 1 24 13 C24 23 13 ${PIN_H} 13 ${PIN_H} Z"
-      fill="${s.bg}" stroke="${stroke}" stroke-width="${strokeW}" stroke-linejoin="round"/>
-    <text x="13" y="17.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="800" fill="${s.fg}">${text}</text>
+      fill="${m.fill ?? s.bg}" stroke="${stroke}" stroke-width="${strokeW}" stroke-linejoin="round"/>
+    <text x="13" y="17.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="800" fill="${m.textColor ?? s.fg}">${text}</text>
   </svg>`;
 }
 

@@ -11,11 +11,12 @@ import {
   type GeoFix,
   type GreenDistances,
   type LatLng,
+  type TeeColor,
 } from "@golps/core";
 import { Crosshair } from "@/components/map/Crosshair";
 import { GolfMap, type MapCircle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { IconChevronLeft } from "@/components/ui/Icons";
-import { NO_SHOTS, shotPath } from "./HoleMiniMap";
+import { NO_SHOTS, shotPath, teeColors } from "./HoleMiniMap";
 
 /** Mapa satelital del hoyo con la posición del jugador (a pantalla completa, tee abajo y green arriba). */
 export function RoundMap({
@@ -29,6 +30,7 @@ export function RoundMap({
   onClose,
   onMovePlayer,
   shots = NO_SHOTS,
+  teeColor,
 }: {
   tee: LatLng | null;
   green: LatLng[] | null;
@@ -43,6 +45,8 @@ export function RoundMap({
   onMovePlayer?: (p: LatLng) => void;
   /** Golpes marcados en el hoyo (en orden). */
   shots?: LatLng[];
+  /** Color de la salida del jugador (pinta el chinche del tee). */
+  teeColor?: TeeColor;
 }) {
   const t = useTranslations();
   // Mira: distancia desde el jugador hasta el centro del mapa (se mide moviendo el mapa).
@@ -53,7 +57,7 @@ export function RoundMap({
 
   const markers = useMemo<MapMarker[]>(() => {
     const ms: MapMarker[] = [];
-    if (tee) ms.push({ id: "tee", kind: "tee", position: tee });
+    if (tee) ms.push({ id: "tee", kind: "tee", position: tee, ...teeColors(teeColor) });
     if (distances && playerNear) {
       // Entrada y fondo se mueven con el jugador: donde su línea al centro entra y sale del green.
       ms.push({ id: "front", kind: "green_front", position: distances.front.point, variant: "dot" });
@@ -63,7 +67,7 @@ export function RoundMap({
     shots.forEach((p, i) => ms.push({ id: `shot-${i}`, kind: "shot", position: p, label: String(i + 1) }));
     if (player) ms.push({ id: "player", kind: "player", position: player, draggable: !!onMovePlayer });
     return ms;
-  }, [tee, distances, playerNear, centroid, player, onMovePlayer, shots]);
+  }, [tee, distances, playerNear, centroid, player, onMovePlayer, shots, teeColor]);
 
   const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
 

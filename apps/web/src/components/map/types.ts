@@ -28,6 +28,9 @@ export interface MapMarker {
   label?: string;
   /** Resaltado (p. ej. el punto seleccionado en el editor). */
   active?: boolean;
+  /** Colores propios (p. ej. el tee de cada salida); por defecto según `kind`. */
+  fill?: string;
+  textColor?: string;
   /** "dot": punto chico de color centrado en la coordenada (en lugar de chinche). */
   variant?: "pin" | "dot";
 }

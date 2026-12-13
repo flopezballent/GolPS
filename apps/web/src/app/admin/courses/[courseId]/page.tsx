@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { missingParts } from "@golps/core";
+import { missingParts, TEE_COLORS, type TeeColor } from "@golps/core";
 import { IconChevronLeft } from "@/components/ui/Icons";
 import { updateCourseAction } from "@/app/admin/actions";
 import { CourseForm } from "@/components/admin/CourseForm";
 import { DeleteCourseButton } from "@/components/admin/DeleteCourseButton";
 import { canEditCourse, getCourseDetail } from "@/server/services/courses";
 import { ServiceError } from "@/server/errors";
+
+const TEE_DOT: Record<TeeColor, string> = { black: "#111111", blue: "#1d4ed8", white: "#ffffff", red: "#dc2626" };
 
 export default async function CoursePage({ params }: PageProps<"/admin/courses/[courseId]">) {
   const { courseId } = await params;
@@ -56,6 +58,16 @@ export default async function CoursePage({ params }: PageProps<"/admin/courses/[
                   </span>
                   <span className={`text-xs font-bold ${h.isComplete ? "text-augusta" : "text-gold"}`}>
                     {h.isComplete ? "✓" : missing.map((k) => t(`parts.${k}`)).join(" · ")}
+                  </span>
+                  {/* Salidas cargadas, por color */}
+                  <span className="mt-1 flex gap-1" aria-hidden>
+                    {TEE_COLORS.map((c) => (
+                      <span
+                        key={c}
+                        className={`size-2.5 rounded-full border ${h.tees?.[c] ? "border-ink/40" : "border-dashed border-current opacity-40"}`}
+                        style={h.tees?.[c] ? { background: TEE_DOT[c] } : undefined}
+                      />
+                    ))}
                   </span>
                 </Link>
               </li>

@@ -1,4 +1,4 @@
-import type { Hole } from "../types";
+import type { Hole, TeeColor } from "../types";
 
 /** Snapshot de la cancha guardado dentro de la ronda: permite jugar sin conexión. */
 export interface CourseSnapshot {
@@ -31,9 +31,6 @@ export interface HoleScore {
 
 export type RoundStatus = "in_progress" | "finished";
 
-/** Tee de salida del jugador. */
-export const TEE_COLORS = ["black", "blue", "white", "red"] as const;
-export type TeeColor = (typeof TEE_COLORS)[number];
 
 export interface Round {
   /** UUID generado en el cliente: idempotente al sincronizar. */

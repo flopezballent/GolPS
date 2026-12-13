@@ -99,15 +99,14 @@
     },
     "previewHint": "Tocá el mapa o arrastrá el punto azul para mover al jugador.",
     "duplicateHandicap": "El handicap {handicap} ya lo usa el hoyo {other}.",
-    "lengthFromTee": "Largo desde el tee: {distance}",
-    "teeClickHint": "Hacé clic en el mapa donde está el tee",
+    "teeClickHint": "Hacé clic en el mapa donde está esta salida (opcional).",
     "parHcp": "Par {par} · Hcp {hcp}",
     "editParHcp": "Editar par y handicap",
     "backToCourse": "Volver a la cancha",
     "editMode": "Editar",
     "selectPoint": "Elegí qué punto editar",
     "notPlaced": "sin ubicar",
-    "deleteTee": "Quitar el tee",
+    "deleteTee": "Quitar esta salida",
     "deleteVertex": "Borrar el vértice elegido",
     "deleteLastVertex": "Borrar el último vértice",
     "greenVertices": "{count, plural, one {# vértice} other {# vértices}}",
@@ -124,7 +123,10 @@
       "too_large": "Muy grande para un green (más de 3000 m²).",
       "too_long": "Mide más de 90 m de punta a punta: hay un vértice fuera de lugar."
     },
-    "fitGreen": "Encuadrar green"
+    "fitGreen": "Encuadrar green",
+    "lengths": "Largo:",
+    "teeToGreen": "{distance} al centro del green",
+    "needOneTee": "El hoyo necesita al menos una salida: elegí un color y hacé clic en el mapa."
   },
   "distances": {
     "front": "Entrada",

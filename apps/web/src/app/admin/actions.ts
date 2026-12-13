@@ -91,6 +91,9 @@ const holeSchema = z.object({
   handicap: z.number().int().min(1).max(18).nullable(),
   changes: z.object({
     tee: pointUpdate.optional(),
+    tees: z
+      .object({ black: pointUpdate.optional(), blue: pointUpdate.optional(), white: pointUpdate.optional(), red: pointUpdate.optional() })
+      .optional(),
     green: z.array(latLng).min(3, "El green necesita al menos 3 puntos").max(200).nullable().optional(),
   }),
 });

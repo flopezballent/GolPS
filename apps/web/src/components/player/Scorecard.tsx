@@ -185,7 +185,7 @@ type Shape = "eagle" | "birdie" | "bogey" | "double";
 
 /** Contornos en verde: simple (25 px) o doble (21 px + contorno externo, ocupa ~26 px). */
 function markShape(shape: Shape, size: "lg" | "sm") {
-  const round = shape === "eagle" || shape === "birdie" ? "rounded-full" : size === "lg" ? "rounded-[4px]" : "rounded-[2px]";
+  const round = shape === "eagle" || shape === "birdie" ? "rounded-full" : "rounded-none";
   const double = shape === "eagle" || shape === "double";
   const box = size === "lg" ? (double ? "size-[21px]" : "size-[25px]") : double ? "size-2.5" : "size-3.5";
   const ring = double ? (size === "lg" ? "outline outline-[1.5px] outline-offset-1 outline-augusta" : "outline outline-1 outline-offset-1 outline-augusta") : "";

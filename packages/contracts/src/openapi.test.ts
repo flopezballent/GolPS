@@ -6,7 +6,7 @@ describe("openApiDocument", () => {
   it("genera un documento con los endpoints y los esquemas referenciados", () => {
     const doc = openApiDocument();
     expect(doc.openapi).toBe("3.0.3");
-    expect(Object.keys(doc.paths)).toEqual(["/api/v1/courses", "/api/v1/courses/{courseId}", "/api/v1/rounds/{roundId}", "/api/v1/me/rounds", "/api/v1/me/rounds/{roundId}"]);
+    expect(Object.keys(doc.paths)).toEqual(["/api/v1/courses", "/api/v1/courses/{courseId}", "/api/v1/rounds/{roundId}", "/api/v1/me", "/api/v1/me/rounds", "/api/v1/me/rounds/{roundId}"]);
     expect(Object.keys(doc.components.schemas)).toEqual(expect.arrayContaining(["CourseSummary", "CourseDetail", "Hole", "LatLng", "Polygon"]));
     const params = doc.paths["/api/v1/courses"].get.parameters.map((p) => p.name);
     expect(params).toEqual(["lat", "lng", "q", "limit"]);

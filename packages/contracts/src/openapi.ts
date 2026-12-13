@@ -71,6 +71,15 @@ export function openApiDocument(serverUrl = "/") {
           responses: { "200": jsonBody("UpsertRoundResponse", "applied=false si el servidor ya tenía una versión igual o más nueva"), ...errorResponses },
         },
       },
+      "/api/v1/me": {
+        delete: {
+          operationId: "deleteMyAccount",
+          summary: "Eliminar la cuenta del usuario con todas sus rondas y golpes (no se puede deshacer)",
+          tags: ["Cuenta"],
+          security: [{ bearerAuth: [] }],
+          responses: { "204": { description: "Cuenta eliminada" }, ...errorResponses },
+        },
+      },
       "/api/v1/me/rounds": {
         get: {
           operationId: "listMyRounds",

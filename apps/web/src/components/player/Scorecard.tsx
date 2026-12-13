@@ -41,7 +41,7 @@ export function Scorecard({
           </button>
         ) : (
           <Link
-            href="/me"
+            href="/"
             aria-label={t("myRounds")}
             className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-black/20 active:bg-black/30"
           >

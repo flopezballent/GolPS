@@ -227,8 +227,6 @@
     },
     "teeLabel": "Tees {tee}",
     "begin": "Comenzar",
-    "signOutConfirm": "¿Cerrar sesión? Tus rondas quedan guardadas en tu cuenta.",
-    "signOutLink": "Cerrar sesión",
     "nearYou": "Cerca tuyo",
     "courses": "Canchas",
     "holesTitle": "Hoyos",
@@ -237,10 +235,27 @@
     "legendEagle": "Eagle",
     "legendBogey": "Bogey",
     "legendDouble": "D. bogey+",
-    "history": "Historial"
+    "history": "Historial",
+    "account": "Tu cuenta",
+    "clubAccess": "Soy de un club"
   },
   "parts": {
     "tee": "Tee",
     "green": "Green"
+  },
+  "account": {
+    "title": "Tu cuenta",
+    "email": "Email",
+    "preferences": "Preferencias",
+    "units": "Distancias en",
+    "signOut": "Cerrar sesión",
+    "dangerZone": "Eliminar cuenta",
+    "deleteHint": "Se borran tu cuenta, todas tus rondas y tus golpes marcados. No se puede deshacer.",
+    "delete": "Eliminar mi cuenta",
+    "deleteTitle": "¿Eliminar tu cuenta?",
+    "deleteConfirm": "Eliminar definitivamente",
+    "deleting": "Eliminando…",
+    "deleteError": "No se pudo eliminar la cuenta. Probá de nuevo.",
+    "cancel": "Cancelar"
   }
 }

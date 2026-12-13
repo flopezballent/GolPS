@@ -31,6 +31,13 @@ export async function listRounds(userId: string): Promise<Round[]> {
   return all.sort((a, b) => b.startedAt - a.startedAt);
 }
 
+/** Borra del dispositivo las rondas de una cuenta (p. ej. al eliminarla). */
+export async function deleteRoundsOf(userId: string): Promise<void> {
+  for (const r of await values<Round>(store)) if (r.userId === userId) await del(r.id, store);
+  const current = getCurrentRoundId();
+  if (current && !(await get<Round>(current, store))) setCurrentRoundId(null);
+}
+
 /** Rondas de una cancha guardadas en este dispositivo: la en curso primero, después las más recientes. */
 export async function listRoundsForCourse(courseId: string, userId: string): Promise<Round[]> {
   const all = (await listRounds(userId)).filter((r) => r.course.id === courseId);

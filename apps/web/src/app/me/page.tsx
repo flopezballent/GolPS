@@ -1,11 +1,6 @@
-import { getTranslations } from "next-intl/server";
-import { MyRounds } from "@/components/player/MyRounds";
+import { redirect } from "next/navigation";
 
-export async function generateMetadata() {
-  const t = await getTranslations("player");
-  return { title: t("myRounds") };
-}
-
+// "Mis rondas" ahora es el inicio del jugador.
 export default function MePage() {
-  return <MyRounds />;
+  redirect("/");
 }

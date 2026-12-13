@@ -5,16 +5,20 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatVsPar, roundStats } from "@golps/core";
 import { ButtonLink } from "@/components/ui/Button";
-import { IconAlert, IconChevronLeft } from "@/components/ui/Icons";
+import { GolpsLogo, IconAlert, IconFlag, IconUser } from "@/components/ui/Icons";
 import { mergeHistory, type HistoryItem } from "@/lib/player/history";
 import { fetchMyRounds } from "@/lib/player/remote";
 import { usePlayerSession } from "@/lib/player/session";
 import { listRounds } from "@/lib/player/store";
 import { onSyncChange, syncedIds, syncPending } from "@/lib/player/sync";
 import { HistoryList } from "./HistoryList";
+import { ResumeRound } from "./ResumeRound";
 
-/** "Mis rondas": estadísticas + historial (cuenta + teléfono). */
-export function MyRounds() {
+/**
+ * Inicio del jugador con sesión: ronda en curso, nueva ronda, estadísticas e historial
+ * (cuenta + teléfono). Arriba a la derecha, el acceso a la cuenta.
+ */
+export function PlayerHome() {
   const t = useTranslations("player");
   const session = usePlayerSession();
   const [items, setItems] = useState<HistoryItem[] | null>(null);
@@ -44,15 +48,27 @@ export function MyRounds() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))]">
-      <header className="flex items-center gap-3.5">
-        <Link href="/" aria-label={t("back")} className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-black/20">
-          <IconChevronLeft width={20} height={20} strokeWidth={2.4} />
+      <header className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 font-display text-2xl font-bold">
+          <GolpsLogo size={32} />
+          GolPS
+        </span>
+        <Link
+          href="/cuenta"
+          aria-label={t("account")}
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-cream/40 bg-black/20 active:bg-black/30"
+        >
+          <IconUser width={22} height={22} strokeWidth={2} />
         </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display text-[32px] font-bold leading-tight">{t("myRounds")}</h1>
-          {session ? <p className="truncate text-sm text-cream/75">{session.email}</p> : null}
-        </div>
       </header>
+
+      <h1 className="font-display text-[32px] font-bold leading-tight">{t("myRounds")}</h1>
+
+      <ResumeRound />
+      <ButtonLink href="/play" variant="gold" className="h-[60px] font-display text-[22px]">
+        <IconFlag width={20} height={20} strokeWidth={2.2} />
+        {t("newRound")}
+      </ButtonLink>
 
       {offline ? (
         <p className="flex items-start gap-2 rounded-[16px] bg-black/20 p-3 text-sm">
@@ -78,12 +94,7 @@ export function MyRounds() {
           ))}
         </ul>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 py-8 text-center">
-          <p className="font-display text-lg italic text-cream/80">{t("noRoundsYet")}</p>
-          <ButtonLink href="/play" variant="gold" className="h-14 px-8 text-lg">
-            {t("newRound")}
-          </ButtonLink>
-        </div>
+        <p className="py-6 text-center font-display text-lg italic text-cream/80">{t("noRoundsYet")}</p>
       ) : (
         <section className="flex flex-col gap-3">
           <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-gold">{t("history")}</h2>
@@ -91,19 +102,10 @@ export function MyRounds() {
         </section>
       )}
 
-      {/* Cerrar sesión: discreto y al final, para no confundirlo con "salir de la pantalla". */}
-      {session ? (
-        <form
-          action="/auth/signout"
-          method="post"
-          className="mt-4 flex justify-center"
-          onSubmit={(e) => {
-            if (!confirm(t("signOutConfirm"))) e.preventDefault();
-          }}
-        >
-          <button className="min-h-11 px-3 text-sm text-cream/70 underline underline-offset-4">{t("signOutLink")}</button>
-        </form>
-      ) : null}
+      {/* Acceso de clubes, discreto al final (el panel de cada club es otra entrada). */}
+      <Link href="/admin" className="mt-auto self-center p-3 text-sm text-cream/70 underline underline-offset-4">
+        {t("clubAccess")}
+      </Link>
     </main>
   );
 }

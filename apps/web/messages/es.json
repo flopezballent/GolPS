@@ -23,7 +23,6 @@
     "resumeBody": "{course} · Hoyo {hole}",
     "resume": "Seguir",
     "myRounds": "Mis rondas",
-    "signInToSave": "Ingresar para guardar tus rondas",
     "kicker": "Golf · GPS",
     "claim": "Distancias al green desde tu posición.",
     "free": "Gratis para jugadores."
@@ -198,7 +197,6 @@
     "strokesHint": "incluye putts",
     "openMap": "Abrir el mapa del hoyo",
     "yourRounds": "Tus rondas en esta cancha",
-    "yourRoundsHint": "Guardadas en este teléfono.",
     "inProgress": "En curso",
     "roundSummary": "{holes, plural, one {# hoyo} other {# hoyos}} · {strokes} golpes",
     "roundNoScore": "Sin golpes anotados",
@@ -210,8 +208,6 @@
     "yourRoundsCloud": "Guardadas en tu cuenta.",
     "pendingSync": "falta subir",
     "signIn": "Ingresar",
-    "signInPitch": "Ingresá para no perder tus rondas",
-    "signInPitchDetail": "Se guardan en tu cuenta y las ves desde cualquier teléfono. Las que jugaste sin cuenta en este teléfono se suben solas.",
     "offlineHistory": "Sin conexión: se muestran solo las rondas de este teléfono.",
     "statRounds": "Rondas",
     "statAvg18": "Promedio 18 hoyos",
@@ -221,7 +217,6 @@
     "noRoundsYet": "Todavía no jugaste ninguna ronda.",
     "savedInAccount": "Guardada en tu cuenta",
     "savePending": "Se guarda en tu cuenta cuando haya conexión",
-    "saveSignIn": "Ingresá para guardar esta ronda en tu cuenta",
     "setupTitle": "Configurá tu ronda",
     "tee": "Tee de salida",
     "tees": {

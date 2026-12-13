@@ -109,9 +109,17 @@ let running: Promise<number> | null = null;
 export function syncPending(): Promise<number> {
   running ??= (async () => {
     try {
-      if (!(await getPlayerSession())) return 0;
+      const session = await getPlayerSession();
+      if (!session) return 0;
       let n = 0;
-      for (const r of await resyncRoundsWithShots(await listRounds())) if (await syncRound(r)) n++;
+      for (let r of await resyncRoundsWithShots(await listRounds(session.userId))) {
+        if (!r.userId) {
+          // Jugada sin cuenta en este teléfono: pasa a ser de quien ingresó.
+          r = { ...r, userId: session.userId };
+          await saveRound(r);
+        }
+        if (await syncRound(r)) n++;
+      }
       return n;
     } finally {
       running = null;

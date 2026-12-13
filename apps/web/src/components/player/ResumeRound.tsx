@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Round } from "@golps/core";
-import { getCurrentRoundId, loadRound } from "@/lib/player/store";
+import { getPlayerSession } from "@/lib/player/session";
+import { getCurrentRoundId, isRoundOf, loadRound } from "@/lib/player/store";
 
 /** Acceso rápido a la ronda sin terminar guardada en el dispositivo. */
 export function ResumeRound() {
@@ -15,8 +16,8 @@ export function ResumeRound() {
     const id = getCurrentRoundId();
     if (!id) return;
     let alive = true;
-    loadRound(id).then((r) => {
-      if (alive && r?.status === "in_progress") setRound(r);
+    Promise.all([loadRound(id), getPlayerSession()]).then(([r, session]) => {
+      if (alive && r?.status === "in_progress" && session && isRoundOf(r, session.userId)) setRound(r);
     });
     return () => {
       alive = false;

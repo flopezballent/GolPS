@@ -20,14 +20,20 @@ export async function deleteRound(id: string): Promise<void> {
   await del(id, store);
 }
 
-export async function listRounds(): Promise<Round[]> {
-  const all = await values<Round>(store);
+/** La ronda es de esta cuenta (o no tiene dueño: jugada sin cuenta antes de exigir ingresar). */
+export function isRoundOf(round: Round, userId: string): boolean {
+  return !round.userId || round.userId === userId;
+}
+
+/** Rondas de la cuenta guardadas en este dispositivo (otras cuentas del mismo teléfono quedan afuera). */
+export async function listRounds(userId: string): Promise<Round[]> {
+  const all = (await values<Round>(store)).filter((r) => isRoundOf(r, userId));
   return all.sort((a, b) => b.startedAt - a.startedAt);
 }
 
 /** Rondas de una cancha guardadas en este dispositivo: la en curso primero, después las más recientes. */
-export async function listRoundsForCourse(courseId: string): Promise<Round[]> {
-  const all = (await listRounds()).filter((r) => r.course.id === courseId);
+export async function listRoundsForCourse(courseId: string, userId: string): Promise<Round[]> {
+  const all = (await listRounds(userId)).filter((r) => r.course.id === courseId);
   return all.sort((a, b) => Number(b.status === "in_progress") - Number(a.status === "in_progress") || b.startedAt - a.startedAt);
 }
 

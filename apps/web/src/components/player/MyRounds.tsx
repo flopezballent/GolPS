@@ -28,7 +28,7 @@ export function MyRounds() {
     let alive = true;
     (async () => {
       if (session) await syncPending();
-      const local = await listRounds().catch(() => []);
+      const local = session ? await listRounds(session.userId).catch(() => []) : [];
       const remote = session ? await fetchMyRounds() : null;
       const merged = mergeHistory(local, remote, await syncedIds(local));
       if (!alive) return;
@@ -41,7 +41,6 @@ export function MyRounds() {
   }, [session, tick]);
 
   const stats = items ? roundStats(items.map((i) => i.summary)) : null;
-  const next = encodeURIComponent("/");
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))]">
@@ -54,16 +53,6 @@ export function MyRounds() {
           {session ? <p className="truncate text-sm text-cream/75">{session.email}</p> : null}
         </div>
       </header>
-
-      {session === null ? (
-        <div className="flex flex-col gap-3 rounded-[20px] bg-cream p-5 text-ink">
-          <p className="font-display text-[22px] font-bold leading-tight">{t("signInPitch")}</p>
-          <p className="text-sm text-muted">{t("signInPitchDetail")}</p>
-          <ButtonLink href={`/login?next=${next}`} variant="gold" className="h-14 text-lg">
-            {t("signIn")}
-          </ButtonLink>
-        </div>
-      ) : null}
 
       {offline ? (
         <p className="flex items-start gap-2 rounded-[16px] bg-black/20 p-3 text-sm">

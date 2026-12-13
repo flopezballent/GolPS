@@ -1,12 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
+const PROTECTED = ["/admin", "/superadmin", "/play", "/round", "/me"];
+
 export async function proxy(request: NextRequest) {
   const { response, userId } = await updateSession(request);
 
   // Chequeo optimista: la autorización real la hacen las páginas (requireUser) y RLS.
+  // Jugar también requiere cuenta: las rondas siempre quedan guardadas en ella.
   const { pathname, search } = request.nextUrl;
-  if (!userId && (pathname.startsWith("/admin") || pathname.startsWith("/superadmin"))) {
+  if (!userId && PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(pathname + search)}`;

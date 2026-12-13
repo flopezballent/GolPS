@@ -52,8 +52,9 @@ export function CoursePicker() {
   const km = (m: number) => (m / 1000).toLocaleString("es-AR", { maximumFractionDigits: m < 10_000 ? 1 : 0 });
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))]">
-      <header className="flex items-center gap-3.5">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      {/* Fija arriba al scrollear */}
+      <header className="sticky top-0 z-20 -mx-5 bg-augusta px-5 pb-3 pt-[max(1.75rem,env(safe-area-inset-top))] shadow-[0_10px_14px_-14px_rgba(0,0,0,0.6)] flex items-center gap-3.5">
         <Link href="/" aria-label={t("back")} className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-black/20">
           <IconChevronLeft width={20} height={20} strokeWidth={2.4} />
         </Link>

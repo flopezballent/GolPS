@@ -29,7 +29,11 @@
   },
   "auth": {
     "title": "Ingresar",
-    "subtitle": "Te mandamos un código a tu email. Sin contraseñas.",
+    "clubKicker": "Acceso clubes",
+    "clubTitle": "Panel del club",
+    "clubSubtitle": "Ingresá con el email registrado de tu club para administrar sus canchas.",
+    "imPlayer": "Soy jugador",
+    "imClub": "Soy de un club",
     "email": "Email",
     "emailPlaceholder": "vos@ejemplo.com",
     "sendLink": "Enviarme el código",

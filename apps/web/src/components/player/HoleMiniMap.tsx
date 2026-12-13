@@ -6,12 +6,19 @@ import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPoly
 
 export const NO_SHOTS: LatLng[] = [];
 
-/** Recorrido de los golpes marcados (dorado) y, punteado, desde el último hasta el jugador. */
-export function shotPath(shots: LatLng[], player: LatLng | null): MapLine[] {
+/** Si la primera marca está a menos de esto del tee, se la toma como pegada desde el tee. */
+const AT_TEE_M = 20;
+
+/**
+ * Recorrido de los golpes marcados (dorado): arranca en el tee (salvo que la primera marca ya
+ * sea el tee) y sigue, punteado, desde la última marca hasta el jugador.
+ */
+export function shotPath(shots: LatLng[], player: LatLng | null, tee: LatLng | null): MapLine[] {
   if (!shots.length) return [];
   const gold = "#ffcd00";
   const ls: MapLine[] = [];
-  if (shots.length >= 2) ls.push({ id: "shots", points: shots, color: gold });
+  const fromTee = tee && haversineMeters(tee, shots[0]!) > AT_TEE_M ? [tee, ...shots] : shots;
+  if (fromTee.length >= 2) ls.push({ id: "shots", points: fromTee, color: gold });
   if (player) ls.push({ id: "shots-live", points: [shots[shots.length - 1]!, player], color: gold, dashed: true });
   return ls;
 }
@@ -124,8 +131,8 @@ export function HoleMiniMap({
   const lines = useMemo<MapLine[]>(() => {
     if (!player || !near || !centroid) return [];
     const end = distances?.method === "line" ? distances.back.point : centroid;
-    return [{ id: "aim", points: [player, end], dashed: true }, ...shotPath(shots, player)];
-  }, [player, near, centroid, distances, shots]);
+    return [{ id: "aim", points: [player, end], dashed: true }, ...shotPath(shots, player, tee)];
+  }, [player, near, centroid, distances, shots, tee]);
 
   if (view.points.length < 2) return <div ref={boxRef} className={`bg-neutral-900 ${className}`} aria-hidden />;
 

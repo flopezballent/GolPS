@@ -71,9 +71,9 @@ export function RoundMap({
   const lines = useMemo<MapLine[]>(
     () =>
       player && centroid && playerNear
-        ? [{ id: "aim", points: [player, distances?.method === "line" ? distances.back.point : centroid], dashed: true }, ...shotPath(shots, player)]
-        : shotPath(shots, null),
-    [player, centroid, playerNear, distances, shots],
+        ? [{ id: "aim", points: [player, distances?.method === "line" ? distances.back.point : centroid], dashed: true }, ...shotPath(shots, player, tee)]
+        : shotPath(shots, null, tee),
+    [player, centroid, playerNear, distances, shots, tee],
   );
 
   const circles = useMemo<MapCircle[]>(

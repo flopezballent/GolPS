@@ -141,8 +141,8 @@ export function Scorecard({
               <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-1 pb-0.5 pt-1 text-xs text-muted">
                 {i === nines.length - 1 ? (
                   <>
+                    <Legend shape="eagle" label={t("legendEagle")} />
                     <Legend shape="birdie" label={t("legendBirdie")} />
-                    <Legend shape="par" label={t("legendPar")} />
                     <Legend shape="bogey" label={t("legendBogey")} />
                     <Legend shape="double" label={t("legendDouble")} />
                   </>
@@ -170,26 +170,34 @@ function Stat({ label, value, gold = false }: { label: string; value: string; go
   );
 }
 
-/** Marca del score: birdie o mejor (círculo dorado), par (círculo verde), bogey (cuadrado), doble+ (cuadrado relleno). */
+/**
+ * Marca del score, convención de tarjeta oficial: eagle o mejor (círculo doble), birdie (círculo),
+ * par (sin marca), bogey (cuadrado), doble bogey o peor (cuadrado doble).
+ */
 function ScoreMark({ strokes, par }: { strokes: number; par: number }) {
   const d = strokes - par;
-  const box = "inline-flex size-7 items-center justify-center";
-  if (d < 0) return <span className={`${box} rounded-full bg-gold text-ink`}>{strokes}</span>;
-  if (d === 0) return <span className={`${box} rounded-full bg-augusta text-cream`}>{strokes}</span>;
-  if (d === 1) return <span className={`${box} rounded-[6px] border-[1.5px] border-augusta`}>{strokes}</span>;
-  return <span className={`${box} rounded-[6px] bg-muted text-cream`}>{strokes}</span>;
+  if (d === 0) return <span className="inline-flex size-[25px] items-center justify-center">{strokes}</span>;
+  const shape: Shape = d <= -2 ? "eagle" : d === -1 ? "birdie" : d === 1 ? "bogey" : "double";
+  return <span className={`inline-flex items-center justify-center ${markShape(shape, "lg")}`}>{strokes}</span>;
 }
 
-function Legend({ shape, label }: { shape: "birdie" | "par" | "bogey" | "double"; label: string }) {
-  const cls = {
-    birdie: "rounded-full bg-gold",
-    par: "rounded-full bg-augusta",
-    bogey: "rounded-[3px] border-[1.5px] border-augusta",
-    double: "rounded-[3px] bg-muted",
-  }[shape];
+type Shape = "eagle" | "birdie" | "bogey" | "double";
+
+/** Contornos en verde: simple (25 px) o doble (21 px + contorno externo, ocupa ~26 px). */
+function markShape(shape: Shape, size: "lg" | "sm") {
+  const round = shape === "eagle" || shape === "birdie" ? "rounded-full" : "rounded-none";
+  const double = shape === "eagle" || shape === "double";
+  const box = size === "lg" ? (double ? "size-[21px]" : "size-[25px]") : double ? "size-2.5" : "size-3.5";
+  const ring = double ? (size === "lg" ? "outline outline-[1.5px] outline-offset-1 outline-augusta" : "outline outline-1 outline-offset-1 outline-augusta") : "";
+  return `${box} ${round} border-[1.5px] border-augusta ${ring}`;
+}
+
+function Legend({ shape, label }: { shape: Shape; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className={`size-3 ${cls}`} aria-hidden />
+      <span className="inline-flex size-4 items-center justify-center" aria-hidden>
+        <span className={markShape(shape, "sm")} />
+      </span>
       {label}
     </span>
   );

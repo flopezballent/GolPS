@@ -17,7 +17,7 @@ export function ExitSheet({ onCancel, onFinish, onLeave }: { onCancel: () => voi
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end" role="dialog" aria-modal="true" aria-labelledby="exit-sheet-title">
       <button className="absolute inset-0 bg-black/55" aria-label={t("keepPlaying")} onClick={onCancel} />
-      <div className="relative mx-auto flex w-full max-w-md flex-col gap-4 rounded-t-[28px] bg-augusta-deep px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 text-cream shadow-2xl">
+      <div className="relative mx-auto flex w-full max-w-md flex-col gap-4 rounded-t-[28px] bg-augusta-deep px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 text-cream shadow-2xl">
         <span className="mx-auto h-1.5 w-10 rounded-full bg-cream/30" aria-hidden />
         <div className="flex items-center justify-between">
           <h2 id="exit-sheet-title" className="font-display text-[28px] font-bold leading-tight">
@@ -45,9 +45,6 @@ export function ExitSheet({ onCancel, onFinish, onLeave }: { onCancel: () => voi
         >
           <span className="text-[17px] font-semibold">{t("exitLater")}</span>
           <span className="text-[13px] text-cream/75">{t("exitLaterHint")}</span>
-        </button>
-        <button onClick={onCancel} className="h-12 text-base font-semibold text-cream/85">
-          {t("keepPlaying")}
         </button>
       </div>
     </div>

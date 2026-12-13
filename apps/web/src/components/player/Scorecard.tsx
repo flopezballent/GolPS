@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { coursePar, formatVsPar, getScore, holeOf, totals, type Round } from "@golps/core";
 import { IconChevronLeft } from "@/components/ui/Icons";
 import { TeeDot } from "@/lib/player/tees";
 import { SyncStatus } from "./SyncStatus";
 
-/** Tarjeta de la ronda: resumen, cada nueve en horizontal (uno abierto a la vez) y acciones. */
+/** Tarjeta de la ronda: resumen y cada nueve en horizontal (los dos siempre a la vista). */
 export function Scorecard({
   round,
   onClose,
@@ -23,7 +22,6 @@ export function Scorecard({
   const finished = round.status === "finished";
   const numbers = Array.from({ length: round.course.holesCount }, (_, i) => i + 1);
   const nines = round.course.holesCount === 18 ? [numbers.slice(0, 9), numbers.slice(9)] : [numbers];
-  const [open, setOpen] = useState(() => (finished ? 0 : Math.max(0, nines.findIndex((n) => n.includes(round.currentHole)))));
   const tot = totals(round);
 
   const nineName = (i: number) => (nines.length > 1 ? (i === 0 ? t("out") : t("in")) : t("holesTitle"));
@@ -41,7 +39,15 @@ export function Scorecard({
           >
             <IconChevronLeft width={20} height={20} strokeWidth={2.4} />
           </button>
-        ) : null}
+        ) : (
+          <Link
+            href="/me"
+            aria-label={t("myRounds")}
+            className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-black/20 active:bg-black/30"
+          >
+            <IconChevronLeft width={20} height={20} strokeWidth={2.4} />
+          </Link>
+        )}
         <div className="flex min-w-0 flex-col gap-0.5">
           <h1 className="font-display text-[30px] font-bold leading-[1.05]">{finished ? t("finished") : t("scorecard")}</h1>
           <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-cream/80">
@@ -64,26 +70,10 @@ export function Scorecard({
 
         <SyncStatus round={round} />
 
-        {/* ── Nueves: uno abierto (crema), los otros plegados ── */}
+        {/* ── Nueves (ida y vuelta), siempre abiertos ── */}
         {nines.map((nine, i) => {
           const sub = totals(round, nine);
           const subText = sub.holesPlayed ? ` · ${sub.strokes}` : "";
-          if (i !== open) {
-            return (
-              <button
-                key={i}
-                onClick={() => setOpen(i)}
-                aria-expanded={false}
-                className="flex items-center justify-between rounded-[22px] border border-cream/30 px-4 py-3.5 text-left active:bg-black/10"
-              >
-                <span className="font-display text-xl font-bold">{nineName(i)}</span>
-                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-cream/80">
-                  {nineRange(nine)}
-                  {subText} ›
-                </span>
-              </button>
-            );
-          }
           return (
             <section key={i} className="flex flex-col gap-2 rounded-[22px] bg-cream px-3 pb-2.5 pt-4 text-ink">
               <div className="flex items-baseline justify-between px-1">
@@ -149,10 +139,14 @@ export function Scorecard({
                 </tbody>
               </table>
               <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 px-1 pb-0.5 pt-1 text-xs text-muted">
-                <Legend shape="birdie" label={t("legendBirdie")} />
-                <Legend shape="par" label={t("legendPar")} />
-                <Legend shape="bogey" label={t("legendBogey")} />
-                <Legend shape="double" label={t("legendDouble")} />
+                {i === nines.length - 1 ? (
+                  <>
+                    <Legend shape="birdie" label={t("legendBirdie")} />
+                    <Legend shape="par" label={t("legendPar")} />
+                    <Legend shape="bogey" label={t("legendBogey")} />
+                    <Legend shape="double" label={t("legendDouble")} />
+                  </>
+                ) : null}
                 <span className="ml-auto">
                   {t("par")} {coursePar(round, nine)}
                 </span>
@@ -162,19 +156,7 @@ export function Scorecard({
         })}
       </div>
 
-      {/* ── Acciones (ronda terminada; en curso se sale desde el hoyo) ── */}
-      {finished ? (
-        <footer className="flex flex-col gap-2.5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
-          <Link href="/play" className="flex h-14 items-center justify-center rounded-[16px] bg-gold font-display text-xl font-bold text-ink">
-            {t("newRound")}
-          </Link>
-          <Link href="/" className="flex h-[50px] items-center justify-center rounded-[16px] border-[1.5px] border-cream/60 text-base font-semibold">
-            {t("home")}
-          </Link>
-        </footer>
-      ) : (
-        <div className="pb-[env(safe-area-inset-bottom)]" aria-hidden />
-      )}
+      <div className="pb-[env(safe-area-inset-bottom)]" aria-hidden />
     </div>
   );
 }

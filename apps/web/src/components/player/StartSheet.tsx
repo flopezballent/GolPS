@@ -53,6 +53,7 @@ export function StartSheet({
         {holes.length > 1 ? (
           <section className="flex flex-col gap-2">
             <h3 className={label}>{t("startHole")}</h3>
+            {/* El 1 y el 10 (salidas habituales) con borde dorado */}
             <div className="grid grid-cols-6 gap-1.5">
               {holes.map((n) => (
                 <button
@@ -60,7 +61,7 @@ export function StartSheet({
                   onClick={() => setStartHole(n)}
                   aria-pressed={startHole === n}
                   aria-label={t("startHoleN", { n })}
-                  className={`h-11 rounded-[12px] text-lg font-bold tabular [@media(max-height:640px)]:h-10 ${startHole === n ? "bg-cream text-ink" : "border-[1.5px] border-cream/35 text-cream"}`}
+                  className={`h-11 rounded-[12px] text-lg font-bold tabular [@media(max-height:640px)]:h-10 ${n === 1 || n === 10 ? "border-2 border-gold" : startHole === n ? "" : "border-[1.5px] border-cream/35"} ${startHole === n ? "bg-cream text-ink" : "text-cream"}`}
                 >
                   {n}
                 </button>

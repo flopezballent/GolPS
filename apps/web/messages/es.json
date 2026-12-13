@@ -146,7 +146,7 @@
     "retry": "Reintentar",
     "km": "{distance} km",
     "holes": "{count} hoyos",
-    "startHole": "Salida",
+    "startHole": "Hoyo de salida",
     "startHoleN": "Hoyo {n}",
     "units": "Distancias en",
     "start": "Empezar ronda",

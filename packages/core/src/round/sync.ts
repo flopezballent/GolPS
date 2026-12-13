@@ -1,4 +1,4 @@
-import type { CourseSnapshot, HoleScore, Round, RoundStatus, TeeColor } from "./round";
+import type { CourseSnapshot, HoleScore, Round, RoundStatus, ShotMark, TeeColor } from "./round";
 import { playOrder } from "./round";
 
 /** Ronda tal como viaja a la API (independiente del almacenamiento local). */
@@ -14,8 +14,17 @@ export interface RoundUpload {
   finished_at: string | null;
   /** Versión de la ronda en el dispositivo: el servidor ignora versiones más viejas. */
   updated_at: string;
-  holes: { hole_number: number; par: number; strokes: number; putts: number }[];
+  holes: {
+    hole_number: number;
+    par: number;
+    strokes: number;
+    putts: number;
+    /** Golpes marcados con GPS (solo si hay). */
+    shots?: { lat: number; lng: number; accuracy_m: number | null; taken_at: string }[];
+  }[];
 }
+
+const shotToUpload = (m: ShotMark) => ({ lat: m.lat, lng: m.lng, accuracy_m: m.accuracyM, taken_at: new Date(m.at).toISOString() });
 
 export function roundToUpload(round: Round): RoundUpload {
   return {
@@ -32,7 +41,13 @@ export function roundToUpload(round: Round): RoundUpload {
     holes: Object.values(round.scores)
       .filter((s) => s.strokes > 0)
       .sort((a, b) => a.holeNumber - b.holeNumber)
-      .map((s) => ({ hole_number: s.holeNumber, par: s.par, strokes: s.strokes, putts: s.putts })),
+      .map((s) => ({
+        hole_number: s.holeNumber,
+        par: s.par,
+        strokes: s.strokes,
+        putts: s.putts,
+        ...(s.shots?.length ? { shots: s.shots.map(shotToUpload) } : {}),
+      })),
   };
 }
 
@@ -41,7 +56,15 @@ export function roundFromUpload(u: RoundUpload, course: CourseSnapshot): Round {
   const updatedAt = Date.parse(u.updated_at);
   const scores: Record<number, HoleScore> = {};
   for (const h of u.holes) {
-    scores[h.hole_number] = { holeNumber: h.hole_number, par: h.par, strokes: h.strokes, putts: h.putts, updatedAt };
+    const shots = h.shots?.map((m) => ({ lat: m.lat, lng: m.lng, accuracyM: m.accuracy_m, at: Date.parse(m.taken_at) }));
+    scores[h.hole_number] = {
+      holeNumber: h.hole_number,
+      par: h.par,
+      strokes: h.strokes,
+      putts: h.putts,
+      ...(shots?.length ? { shots } : {}),
+      updatedAt,
+    };
   }
   const startHole = u.start_hole >= 1 && u.start_hole <= course.holesCount ? u.start_hole : 1;
   return {

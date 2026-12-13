@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPutts, addStrokes, createRound, finishRound, goToHole, totals, type CourseSnapshot } from "./round";
+import { addPutts, addStrokes, createRound, finishRound, goToHole, markShot, shotsOf, totals, type CourseSnapshot } from "./round";
 import { roundFromUpload, roundStats, roundToUpload } from "./sync";
 
 const course: CourseSnapshot = {
@@ -29,6 +29,25 @@ describe("ida y vuelta con la API", () => {
     expect(back.currentHole).toBe(11);
     expect(back.status).toBe("finished");
     expect(totals(back)).toEqual(totals(r));
+  });
+
+  it("sube y recupera los golpes marcados", () => {
+    let r = createRound({ id: "r3", course, now: 0 });
+    r = markShot(r, 1, { lat: -37.1, lng: -59.1, accuracyM: 4 }, Date.parse("2026-12-12T13:01:00Z"));
+    r = markShot(r, 1, { lat: -37.2, lng: -59.2, accuracyM: null }, Date.parse("2026-12-12T13:04:00Z"));
+    r = addPutts(r, 1, 2, Date.parse("2026-12-12T13:08:00Z"));
+    r = addStrokes(r, 2, 4, Date.parse("2026-12-12T13:20:00Z"));
+
+    const u = roundToUpload(r);
+    expect(u.holes[0]!.shots).toEqual([
+      { lat: -37.1, lng: -59.1, accuracy_m: 4, taken_at: "2026-12-12T13:01:00.000Z" },
+      { lat: -37.2, lng: -59.2, accuracy_m: null, taken_at: "2026-12-12T13:04:00.000Z" },
+    ]);
+    expect(u.holes[1]).not.toHaveProperty("shots");
+
+    const back = roundFromUpload(u, course);
+    expect(shotsOf(back, 1)).toEqual(shotsOf(r, 1));
+    expect(shotsOf(back, 2)).toEqual([]);
   });
 
   it("no sube hoyos sin golpes", () => {

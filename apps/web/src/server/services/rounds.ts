@@ -49,18 +49,41 @@ export async function listMyRounds(db: SupabaseClient, q: { courseId?: string; l
   }));
 }
 
+interface ShotRow {
+  hole_number: number;
+  seq: number;
+  lat: number;
+  lng: number;
+  accuracy_m: number | null;
+  taken_at: string;
+}
+
 export async function getMyRound(db: SupabaseClient, id: string): Promise<RoundUploadDto> {
-  const [roundRes, holesRes] = await Promise.all([
+  const [roundRes, holesRes, shotsRes] = await Promise.all([
     db
       .from("rounds")
       .select("id, course_id, course_name, tee, start_hole, current_hole, status, started_at, finished_at, client_updated_at, updated_at")
       .eq("id", id)
       .maybeSingle(),
     db.from("round_holes").select("hole_number, par_snapshot, strokes, putts").eq("round_id", id).order("hole_number"),
+    db
+      .from("my_round_shots_v")
+      .select("hole_number, seq, lat, lng, accuracy_m, taken_at")
+      .eq("round_id", id)
+      .order("hole_number")
+      .order("seq")
+      .returns<ShotRow[]>(),
   ]);
   if (roundRes.error) throw fromPg(roundRes.error);
   if (!roundRes.data) throw new ServiceError("Ronda no encontrada", "not_found");
   if (holesRes.error) throw fromPg(holesRes.error);
+  if (shotsRes.error) throw fromPg(shotsRes.error);
+  const shotsByHole = new Map<number, NonNullable<RoundUploadDto["holes"][number]["shots"]>>();
+  for (const s of shotsRes.data ?? []) {
+    const list = shotsByHole.get(s.hole_number) ?? [];
+    list.push({ lat: s.lat, lng: s.lng, accuracy_m: s.accuracy_m, taken_at: new Date(s.taken_at).toISOString() });
+    shotsByHole.set(s.hole_number, list);
+  }
   const r = roundRes.data as {
     id: string; course_id: string; course_name: string | null; tee: RoundUploadDto["tee"]; start_hole: number; current_hole: number | null;
     status: string; started_at: string; finished_at: string | null; client_updated_at: string | null; updated_at: string;
@@ -81,6 +104,7 @@ export async function getMyRound(db: SupabaseClient, id: string): Promise<RoundU
       par: h.par_snapshot,
       strokes: h.strokes,
       putts: h.putts ?? 0,
+      ...(shotsByHole.has(h.hole_number) ? { shots: shotsByHole.get(h.hole_number) } : {}),
     })),
   };
 }

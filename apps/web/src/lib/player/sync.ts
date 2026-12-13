@@ -6,7 +6,7 @@
 import { createStore, get, set } from "idb-keyval";
 import { roundToUpload, type Round } from "@golps/core";
 import { getPlayerSession } from "./session";
-import { listRounds } from "./store";
+import { listRounds, saveRound } from "./store";
 
 const syncStore = typeof indexedDB !== "undefined" ? createStore("golps-sync", "synced") : undefined;
 const EVENT = "golps:sync";
@@ -73,6 +73,36 @@ export function scheduleSync(round: Round, delayMs = 1500) {
   );
 }
 
+/**
+ * Rondas con golpes marcados que se sincronizaron antes de que la API guardara golpes: ya
+ * figuran como subidas, así que se les sube la versión una vez para que vuelvan a viajar.
+ */
+const SHOTS_RESYNC_KEY = "golps:shots-resync-v1";
+
+async function resyncRoundsWithShots(rounds: Round[]): Promise<Round[]> {
+  try {
+    if (localStorage.getItem(SHOTS_RESYNC_KEY)) return rounds;
+  } catch {
+    return rounds;
+  }
+  const out: Round[] = [];
+  for (const r of rounds) {
+    const hasShots = Object.values(r.scores).some((s) => s.shots?.length);
+    const v = await syncedVersion(r.id);
+    if (hasShots && v != null && v >= r.updatedAt) {
+      const bumped = { ...r, updatedAt: r.updatedAt + 1 };
+      await saveRound(bumped);
+      out.push(bumped);
+    } else out.push(r);
+  }
+  try {
+    localStorage.setItem(SHOTS_RESYNC_KEY, "1");
+  } catch {
+    // sin almacenamiento: se reintenta la próxima vez
+  }
+  return out;
+}
+
 let running: Promise<number> | null = null;
 
 /** Sube todas las rondas pendientes de este dispositivo (incluye las jugadas sin cuenta). */
@@ -81,7 +111,7 @@ export function syncPending(): Promise<number> {
     try {
       if (!(await getPlayerSession())) return 0;
       let n = 0;
-      for (const r of await listRounds()) if (await syncRound(r)) n++;
+      for (const r of await resyncRoundsWithShots(await listRounds())) if (await syncRound(r)) n++;
       return n;
     } finally {
       running = null;

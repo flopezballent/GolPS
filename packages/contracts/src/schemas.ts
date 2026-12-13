@@ -76,12 +76,22 @@ export type GetCourseResponse = z.infer<typeof GetCourseResponseSchema>;
 export type ApiError = z.infer<typeof ErrorSchema>;
 
 // ── Rondas (requieren sesión) ──
+export const RoundShotSchema = z
+  .object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    accuracy_m: z.number().min(0).max(10000).nullable(),
+    taken_at: z.iso.datetime(),
+  })
+  .meta({ id: "RoundShot", description: "Golpe marcado: posición desde la que se pegó (en orden de juego)." });
+
 export const RoundHoleSchema = z
   .object({
     hole_number: z.number().int().min(1).max(18),
     par: z.number().int().min(3).max(6),
     strokes: z.number().int().min(1).max(30),
     putts: z.number().int().min(0).max(30),
+    shots: z.array(RoundShotSchema).max(30).optional(),
   })
   .meta({ id: "RoundHole" });
 

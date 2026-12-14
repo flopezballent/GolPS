@@ -11,6 +11,7 @@ import {
   metersTo,
   polygonCentroid,
   shotsOf,
+  shotStartPoints,
   teeFor,
   type DistanceUnit,
   type LatLng,
@@ -21,7 +22,7 @@ import { IconChevronLeft, IconChevronRight, IconClose } from "@/components/ui/Ic
 import { useUnit } from "@/lib/player/useUnit";
 import { teeColors } from "./HoleMiniMap";
 
-/** Si la primera marca está a menos de esto del tee, se toma como pegada desde el tee. */
+/** Tan cerca del tee que el chinche ya lo representa (no se dibuja el número encima). */
 const AT_TEE_M = 20;
 const GOLD = "#ffcd00";
 
@@ -38,13 +39,8 @@ interface Leg {
  * Recorrido de los golpes de un hoyo: arranca en el tee (si la primera marca no es el tee),
  * sigue por cada marca y, si hubo putts, termina en el centro del green.
  */
-/** Puntos desde donde se pegó cada golpe: el tee (si la primera marca no está en el tee) y las marcas. */
-export function shotPoints(tee: LatLng | null, shots: LatLng[]): LatLng[] {
-  return [...(tee && shots[0] && haversineMeters(tee, shots[0]) > AT_TEE_M ? [tee] : []), ...shots];
-}
-
-export function shotLegs(tee: LatLng | null, shots: LatLng[], greenCenter: LatLng | null, putts: number): Leg[] {
-  const pts = shotPoints(tee, shots);
+export function shotLegs(tee: LatLng | null, shots: LatLng[], greenCenter: LatLng | null, putts: number, fullShots: number): Leg[] {
+  const pts = shotStartPoints(tee, shots, fullShots);
   const legs: Leg[] = [];
   for (let i = 0; i + 1 < pts.length; i++) {
     legs.push({ from: pts[i]!, to: pts[i + 1]!, meters: haversineMeters(pts[i]!, pts[i + 1]!), toGreen: false });
@@ -78,19 +74,21 @@ export function HoleReview({ round, holeNumber, onClose, onNavigate }: { round: 
   const green = hole?.green && hole.green.length >= 3 ? hole.green : null;
   const centroid = useMemo(() => (green ? polygonCentroid(green) : null), [green]);
   const shots = useMemo(() => shotsOf(round, holeNumber).map((s) => ({ lat: s.lat, lng: s.lng })), [round, holeNumber]);
-  const legs = useMemo(() => shotLegs(tee, shots, centroid, score.putts), [tee, shots, centroid, score.putts]);
+  const fullShots = Math.max(0, score.strokes - score.putts);
+  const points = useMemo(() => shotStartPoints(tee, shots, fullShots), [tee, shots, fullShots]);
+  const legs = useMemo(() => shotLegs(tee, shots, centroid, score.putts, fullShots), [tee, shots, centroid, score.putts, fullShots]);
 
   const markers = useMemo<MapMarker[]>(() => {
     const ms: MapMarker[] = [];
     if (tee) ms.push({ id: "tee", kind: "tee", position: tee, ...teeColors(round.tee) });
     // Un punto numerado por golpe (el que sale del tee ya lo marca el chinche del tee).
-    shotPoints(tee, shots).forEach((p, i) => {
+    points.forEach((p, i) => {
       if (tee && haversineMeters(tee, p) <= AT_TEE_M) return;
       ms.push({ id: `shot-${i}`, kind: "shot", position: p, label: String(i + 1) });
     });
     if (centroid) ms.push({ id: "center", kind: "green_center", position: centroid, variant: "dot" });
     return ms;
-  }, [tee, shots, centroid, round.tee]);
+  }, [tee, points, centroid, round.tee]);
 
   const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
   const lines = useMemo<MapLine[]>(

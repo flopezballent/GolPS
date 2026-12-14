@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { haversineMeters, holeBearing, polygonCentroid, type GeoFix, type GreenDistances, type LatLng, type TeeColor } from "@golps/core";
+import { haversineMeters, holeBearing, polygonCentroid, shotStartPoints, type GeoFix, type GreenDistances, type LatLng, type TeeColor } from "@golps/core";
 import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { TEE_STYLE } from "@/lib/player/tees";
 
@@ -12,18 +12,15 @@ export function teeColors(color: TeeColor | undefined): Pick<MapMarker, "fill" |
   return color ? { fill: TEE_STYLE[color].bg, textColor: TEE_STYLE[color].fg } : {};
 }
 
-/** Si la primera marca está a menos de esto del tee, se la toma como pegada desde el tee. */
-const AT_TEE_M = 20;
-
 /**
- * Recorrido de los golpes marcados (dorado): arranca en el tee (salvo que la primera marca ya
- * sea el tee) y sigue, punteado, desde la última marca hasta el jugador.
+ * Recorrido de los golpes marcados (dorado): la primera marca es el golpe 1; arranca en el tee
+ * solo si claramente faltó marcar la salida. Punteado, desde la última marca hasta el jugador.
  */
 export function shotPath(shots: LatLng[], player: LatLng | null, tee: LatLng | null): MapLine[] {
   if (!shots.length) return [];
   const gold = "#ffcd00";
   const ls: MapLine[] = [];
-  const fromTee = tee && haversineMeters(tee, shots[0]!) > AT_TEE_M ? [tee, ...shots] : shots;
+  const fromTee = shotStartPoints(tee, shots);
   if (fromTee.length >= 2) ls.push({ id: "shots", points: fromTee, color: gold });
   if (player) ls.push({ id: "shots-live", points: [shots[shots.length - 1]!, player], color: gold, dashed: true });
   return ls;

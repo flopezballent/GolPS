@@ -17,6 +17,7 @@ import {
   type LatLng,
   type Round,
 } from "@golps/core";
+import { featureLayers } from "@/components/map/features";
 import { GolfMap, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { IconChevronLeft, IconChevronRight, IconClose } from "@/components/ui/Icons";
 import { useUnit } from "@/lib/player/useUnit";
@@ -90,10 +91,16 @@ export function HoleReview({ round, holeNumber, onClose, onNavigate }: { round: 
     return ms;
   }, [tee, points, centroid, round.tee]);
 
-  const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
+  const features = round.course.features;
+  // Capa de la cancha (fuera de límite, bunkers, agua) debajo del green y las líneas del jugador.
+  const layer = useMemo(() => featureLayers(features), [features]);
+  const polygons = useMemo<MapPolygon[]>(
+    () => [...layer.polygons, ...(green ? [{ id: "green", kind: "green" as const, points: green }] : [])],
+    [layer, green],
+  );
   const lines = useMemo<MapLine[]>(
-    () => legs.map((l, i) => ({ id: `leg-${i}`, points: [l.from, l.to], color: GOLD, dashed: l.toGreen })),
-    [legs],
+    () => [...layer.lines, ...legs.map((l, i) => ({ id: `leg-${i}`, points: [l.from, l.to], color: GOLD, dashed: l.toGreen }))],
+    [legs, layer],
   );
 
   const fit = useMemo(() => [...(tee ? [tee] : []), ...shots, ...(green ?? [])], [tee, shots, green]);

@@ -44,7 +44,14 @@ export function StartRound({ courseId }: { courseId: string }) {
       now: Date.now(),
       startHole,
       tee,
-      course: { id: course.id, name: course.name, clubName: course.clubName, holesCount: course.holesCount, holes: course.holes },
+      course: {
+        id: course.id,
+        name: course.name,
+        clubName: course.clubName,
+        holesCount: course.holesCount,
+        holes: course.holes,
+        features: course.features,
+      },
     });
     const round = { ...created, userId: session.userId };
     await saveRound(round);

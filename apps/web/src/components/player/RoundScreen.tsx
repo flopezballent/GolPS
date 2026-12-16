@@ -234,6 +234,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         attributionLeft
         shots={shots}
         teeColor={round.tee}
+        features={round.course.features}
       />
       {/* Viñetas arriba y abajo para que los paneles se lean sobre cualquier imagen */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-augusta-deep/70 to-transparent" aria-hidden />
@@ -411,6 +412,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           onClose={() => setOverlay("none")}
           shots={shots}
           teeColor={round.tee}
+          features={round.course.features}
         />
       ) : null}
     </div>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { missingParts, TEE_COLORS, type TeeColor } from "@golps/core";
+import { ButtonLink } from "@/components/ui/Button";
 import { IconChevronLeft } from "@/components/ui/Icons";
 import { updateCourseAction } from "@/app/admin/actions";
 import { CourseForm } from "@/components/admin/CourseForm";
@@ -40,7 +41,12 @@ export default async function CoursePage({ params }: PageProps<"/admin/courses/[
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-display text-2xl font-bold">{t("admin.course.holesTitle")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-2xl font-bold">{t("admin.course.holesTitle")}</h2>
+          <ButtonLink href={`/admin/courses/${course.id}/mapa`} variant="secondary" size="md">
+            {t("courseMap.open")}
+          </ButtonLink>
+        </div>
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
           {course.holes.map((h) => {
             const missing = missingParts(h);

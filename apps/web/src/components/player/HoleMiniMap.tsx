@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { haversineMeters, holeBearing, polygonCentroid, shotStartPoints, type GeoFix, type GreenDistances, type LatLng, type TeeColor } from "@golps/core";
+import { haversineMeters, holeBearing, polygonCentroid, shotStartPoints, type GeoFix, type GreenDistances, type LatLng, type CourseFeature, type TeeColor } from "@golps/core";
+import { featureLayers, NO_FEATURES } from "@/components/map/features";
 import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { TEE_STYLE } from "@/lib/player/tees";
 
@@ -47,6 +48,7 @@ export function HoleMiniMap({
   attributionLeft = false,
   shots = NO_SHOTS,
   teeColor,
+  features = NO_FEATURES,
   className = "",
 }: {
   tee: LatLng | null;
@@ -66,6 +68,8 @@ export function HoleMiniMap({
   shots?: LatLng[];
   /** Color de la salida del jugador (pinta el chinche del tee). */
   teeColor?: TeeColor;
+  /** Capa de elementos de la cancha. */
+  features?: CourseFeature[];
   className?: string;
 }) {
   const mapRef = useRef<GolfMapHandle>(null);
@@ -132,13 +136,18 @@ export function HoleMiniMap({
     return ms;
   }, [tee, near, showEnds, distances, centroid, player, shots, teeColor]);
 
-  const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
+  // Capa de la cancha (fuera de límite, bunkers, agua) debajo del green y las líneas del jugador.
+  const layer = useMemo(() => featureLayers(features), [features]);
+  const polygons = useMemo<MapPolygon[]>(
+    () => [...layer.polygons, ...(green ? [{ id: "green", kind: "green" as const, points: green }] : [])],
+    [layer, green],
+  );
 
   const lines = useMemo<MapLine[]>(() => {
-    if (!player || !near || !centroid) return [];
+    if (!player || !near || !centroid) return layer.lines;
     const end = distances?.method === "line" ? distances.back.point : centroid;
-    return [{ id: "aim", points: [player, end], dashed: true }, ...shotPath(shots, player, tee)];
-  }, [player, near, centroid, distances, shots, tee]);
+    return [...layer.lines, { id: "aim", points: [player, end], dashed: true }, ...shotPath(shots, player, tee)];
+  }, [player, near, centroid, distances, shots, tee, layer]);
 
   if (view.points.length < 2) return <div ref={boxRef} className={`bg-neutral-900 ${className}`} aria-hidden />;
 

@@ -1,5 +1,6 @@
 import "server-only";
-import type { LatLng, TeeColor } from "@golps/core";
+import type { CourseFeature, LatLng, TeeColor } from "@golps/core";
+import { loadCourseFeatures } from "./player";
 import type { ClubWithCourses, CourseDetail, CourseSummary, HoleDetail, PointMeta } from "@/lib/domain";
 import { createClient } from "@/lib/supabase/server";
 import { isSuperadmin, requireUser } from "@/server/auth";
@@ -126,15 +127,16 @@ export async function getClubName(clubId: string): Promise<string> {
 /** Cancha con todos sus hoyos. Lanza not_found si no existe o no es visible. */
 export async function getCourseDetail(courseId: string): Promise<CourseDetail> {
   const supabase = await createClient();
-  const [courseRes, holesRes] = await Promise.all([
+  const [courseRes, holesRes, features] = await Promise.all([
     supabase.from("courses_v").select(COURSE_COLS).eq("id", courseId).returns<CourseRow[]>().maybeSingle(),
     supabase.from("holes_v").select(HOLE_COLS).eq("course_id", courseId).order("number").returns<HoleRow[]>(),
+    loadCourseFeatures(supabase, courseId),
   ]);
   if (courseRes.error) throw fromPg(courseRes.error);
   if (!courseRes.data) throw new ServiceError("Cancha no encontrada", "not_found");
   if (holesRes.error) throw fromPg(holesRes.error);
   const holes = (holesRes.data ?? []).map(toHole);
-  return { ...toCourse(courseRes.data, holes.filter((h) => h.isComplete).length), holes };
+  return { ...toCourse(courseRes.data, holes.filter((h) => h.isComplete).length), holes, features };
 }
 
 export async function canEditCourse(courseId: string): Promise<boolean> {
@@ -215,3 +217,14 @@ export async function setCourseActive(courseId: string, active: boolean): Promis
   const { error } = await supabase.rpc("set_course_active", { p_course_id: courseId, p_active: active });
   if (error) throw fromPg(error, "No se pudo cambiar el estado de la cancha");
 }
+
+/** Guarda la capa completa de elementos de la cancha (reemplaza los anteriores). */
+export async function saveCourseFeatures(courseId: string, features: CourseFeature[]): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_course_features", {
+    p_course_id: courseId,
+    p_features: features.map((f) => ({ kind: f.kind, name: f.name ?? null, coords: f.coords })),
+  });
+  if (error) throw fromPg(error, "No se pudieron guardar los elementos de la cancha");
+}
+

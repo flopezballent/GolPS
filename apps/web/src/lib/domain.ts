@@ -1,4 +1,4 @@
-import type { Hole, LatLng } from "@golps/core";
+import type { CourseFeature, Hole, LatLng } from "@golps/core";
 
 export interface PointMeta {
   /** "approx": green generado automáticamente al migrar desde los 3 puntos. */
@@ -30,6 +30,8 @@ export interface CourseSummary {
 
 export interface CourseDetail extends CourseSummary {
   holes: HoleDetail[];
+  /** Capa de elementos de la cancha (fuera de límite, bunkers, agua…). */
+  features: CourseFeature[];
 }
 
 export interface ClubWithCourses {

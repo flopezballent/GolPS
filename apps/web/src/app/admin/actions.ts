@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { ringProblem, type RingProblem } from "@golps/core";
+import { FEATURE_KINDS, minPoints, ringProblem, type RingProblem } from "@golps/core";
 import * as courses from "@/server/services/courses";
 import { ServiceError } from "@/server/errors";
 
@@ -132,3 +132,24 @@ export async function setCourseActiveAction(courseId: string, active: boolean): 
   revalidatePath(`/admin/courses/${courseId}`);
   return { ok: true };
 }
+
+const featureSchema = z
+  .object({
+    kind: z.enum(FEATURE_KINDS),
+    name: z.string().trim().max(80).nullable().optional(),
+    coords: z.array(latLng).min(1).max(500),
+  })
+  .refine((f) => f.coords.length >= minPoints(f.kind), { message: "Una línea necesita al menos 2 puntos y un polígono, 3." });
+
+export async function saveCourseFeaturesAction(courseId: string, input: unknown): Promise<ActionResult> {
+  const parsed = z.array(featureSchema).max(500).safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
+  try {
+    await courses.saveCourseFeatures(courseId, parsed.data);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath(`/admin/courses/${courseId}`, "layout");
+  return { ok: true };
+}
+

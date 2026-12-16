@@ -39,6 +39,8 @@ export interface MapLine {
   id: string;
   points: LatLng[];
   dashed?: boolean;
+  /** Puntitos (fuera de límite); distinto de `dashed` (rayas: línea de juego). */
+  dotted?: boolean;
   /** Color de la línea (por defecto blanco). */
   color?: string;
 }

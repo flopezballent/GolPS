@@ -17,9 +17,11 @@ import {
   TEE_COLORS,
   type DistanceUnit,
   type LatLng,
+  type CourseFeature,
   type TeeColor,
 } from "@golps/core";
 import { saveHoleAction } from "@/app/admin/actions";
+import { featureLayers } from "@/components/map/features";
 import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { HoleDistances } from "@/components/player/HoleDistances";
 import { UnitToggle } from "@/components/player/UnitToggle";
@@ -37,6 +39,8 @@ interface Props {
   /** Green del hoyo anterior: para centrar el mapa en un hoyo vacío. */
   prevHoleGreen: LatLng[] | null;
   otherHandicaps: { number: number; handicap: number }[];
+  /** Capa de la cancha (fuera de límite, bunkers, agua): se ve de referencia, no se edita acá. */
+  features: CourseFeature[];
 }
 
 type Mode = "edit" | "preview";
@@ -68,7 +72,7 @@ const parseId = (id: string): { type: "v" | "m"; index: number } | null => {
   return m ? { type: m[1] as "v" | "m", index: Number(m[2]) } : null;
 };
 
-export function HoleEditor({ courseId, courseName, holesCount, courseLocation, hole, prevHoleGreen, otherHandicaps }: Props) {
+export function HoleEditor({ courseId, courseName, holesCount, courseLocation, hole, prevHoleGreen, otherHandicaps, features }: Props) {
   const t = useTranslations();
   const router = useRouter();
   const mapRef = useRef<GolfMapHandle>(null);
@@ -224,19 +228,23 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
     return ms;
   }, [tees, green, mode, selected, selectedVertex, player, distances]);
 
+  const layer = useMemo(() => featureLayers(features), [features]);
   const polygons = useMemo<MapPolygon[]>(
-    () => (green.length >= 3 ? [{ id: "green", kind: "green", points: green, active: mode === "edit" && selected === "green" }] : []),
-    [green, mode, selected],
+    () => [
+      ...layer.polygons,
+      ...(green.length >= 3 ? [{ id: "green", kind: "green" as const, points: green, active: mode === "edit" && selected === "green" }] : []),
+    ],
+    [layer, green, mode, selected],
   );
 
   const lines = useMemo<MapLine[]>(() => {
-    const ls: MapLine[] = [];
+    const ls: MapLine[] = [...layer.lines];
     if (green.length === 2) ls.push({ id: "green-partial", points: green });
     const origin = mode === "preview" ? player : refTee;
     const end = mode === "preview" && distances?.method === "line" ? distances.back.point : centroid;
     if (origin && end) ls.push({ id: "aim", points: [origin, end], dashed: true });
     return ls;
-  }, [green, mode, player, refTee, centroid, distances]);
+  }, [layer, green, mode, player, refTee, centroid, distances]);
 
   function toggleMode() {
     if (mode === "edit") {

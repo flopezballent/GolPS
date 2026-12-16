@@ -11,9 +11,10 @@ import {
   type GeoFix,
   type GreenDistances,
   type LatLng,
-  type TeeColor,
+  type CourseFeature, type TeeColor,
 } from "@golps/core";
 import { Crosshair } from "@/components/map/Crosshair";
+import { featureLayers, NO_FEATURES } from "@/components/map/features";
 import { GolfMap, type MapCircle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { IconChevronLeft } from "@/components/ui/Icons";
 import { NO_SHOTS, shotPath, teeColors } from "./HoleMiniMap";
@@ -31,6 +32,7 @@ export function RoundMap({
   onMovePlayer,
   shots = NO_SHOTS,
   teeColor,
+  features = NO_FEATURES,
 }: {
   tee: LatLng | null;
   green: LatLng[] | null;
@@ -47,6 +49,8 @@ export function RoundMap({
   shots?: LatLng[];
   /** Color de la salida del jugador (pinta el chinche del tee). */
   teeColor?: TeeColor;
+  /** Capa de elementos de la cancha. */
+  features?: CourseFeature[];
 }) {
   const t = useTranslations();
   // Mira: distancia desde el jugador hasta el centro del mapa (se mide moviendo el mapa).
@@ -69,15 +73,24 @@ export function RoundMap({
     return ms;
   }, [tee, distances, playerNear, centroid, player, onMovePlayer, shots, teeColor]);
 
-  const polygons = useMemo<MapPolygon[]>(() => (green ? [{ id: "green", kind: "green", points: green }] : []), [green]);
+  // Capa de la cancha (fuera de límite, bunkers, agua) debajo del green y las líneas del jugador.
+  const layer = useMemo(() => featureLayers(features), [features]);
+  const polygons = useMemo<MapPolygon[]>(
+    () => [...layer.polygons, ...(green ? [{ id: "green", kind: "green" as const, points: green }] : [])],
+    [layer, green],
+  );
 
   // Línea de juego: jugador → entrada → centro → fondo (todos alineados, como Garmin).
   const lines = useMemo<MapLine[]>(
     () =>
       player && centroid && playerNear
-        ? [{ id: "aim", points: [player, distances?.method === "line" ? distances.back.point : centroid], dashed: true }, ...shotPath(shots, player, tee)]
-        : shotPath(shots, null, tee),
-    [player, centroid, playerNear, distances, shots, tee],
+        ? [
+            ...layer.lines,
+            { id: "aim", points: [player, distances?.method === "line" ? distances.back.point : centroid], dashed: true },
+            ...shotPath(shots, player, tee),
+          ]
+        : [...layer.lines, ...shotPath(shots, null, tee)],
+    [player, centroid, playerNear, distances, shots, tee, layer],
   );
 
   const circles = useMemo<MapCircle[]>(

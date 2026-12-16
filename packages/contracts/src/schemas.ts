@@ -44,6 +44,15 @@ export const CourseSummarySchema = z
   })
   .meta({ id: "CourseSummary" });
 
+export const CourseFeatureSchema = z
+  .object({
+    id: z.uuid(),
+    kind: z.enum(["ob", "bunker", "water", "tree", "marker"]).describe("ob = fuera de límite (línea); bunker/water = polígono; tree/marker = punto."),
+    name: z.string().nullable(),
+    coords: z.array(LatLngSchema).min(1).describe("Línea: 2+ puntos · polígono: 3+ vértices · punto: 1."),
+  })
+  .meta({ id: "CourseFeature" });
+
 export const CourseDetailSchema = z
   .object({
     id: z.uuid(),
@@ -53,6 +62,9 @@ export const CourseDetailSchema = z
     holesCount: z.union([z.literal(9), z.literal(18)]),
     location: LatLngSchema.nullable(),
     holes: z.array(HoleSchema),
+    features: z
+      .array(CourseFeatureSchema)
+      .describe("Elementos de la cancha, comunes a todos los hoyos (fuera de límite, bunkers, agua…)."),
   })
   .meta({ id: "CourseDetail" });
 

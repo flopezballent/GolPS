@@ -35,6 +35,7 @@ export default async function HolePage({ params }: PageProps<"/admin/courses/[co
       hole={hole}
       prevHoleGreen={prevHole?.green ?? null}
       otherHandicaps={otherHandicaps}
+      features={course.features}
     />
   );
 }

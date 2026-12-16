@@ -266,5 +266,35 @@
     "deleting": "Eliminando…",
     "deleteError": "No se pudo eliminar la cuenta. Probá de nuevo.",
     "cancel": "Cancelar"
+  },
+  "features": {
+    "ob": "Fuera de límite",
+    "bunker": "Bunker",
+    "water": "Agua",
+    "tree": "Árbol",
+    "marker": "Marca"
+  },
+  "courseMap": {
+    "title": "Mapa de la cancha",
+    "open": "Mapa de la cancha",
+    "empty": "sin elementos",
+    "tools": "Elegí qué dibujar",
+    "startHint": {
+      "line": "Hacé clic en el mapa para empezar la línea.",
+      "polygon": "Hacé clic en el mapa para marcar el contorno.",
+      "point": "Hacé clic en el mapa para ubicarlo."
+    },
+    "morePoints": {
+      "line": "Agregá al menos otro punto.",
+      "polygon": "Seguí marcando el contorno (mínimo 3 puntos).",
+      "point": ""
+    },
+    "continueHint": "Clic para seguir · «Nuevo» para empezar otro.",
+    "new": "Nuevo",
+    "newFeature": "Terminar este y empezar otro",
+    "deletePoint": "Borrar el punto elegido (o el último)",
+    "deleteFeature": "Borrar este elemento",
+    "deleteConfirm": "¿Borrar este elemento del mapa?",
+    "tooFew": "Hay elementos incompletos: las líneas necesitan 2 puntos y los polígonos, 3."
   }
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CourseDetailDto, CourseSummaryDto, ListCoursesQuery } from "@golps/contracts";
-import type { LatLng, TeeColor } from "@golps/core";
+import type { CourseFeature, FeatureKind, LatLng, TeeColor } from "@golps/core";
 import { fromPg, ServiceError } from "@/server/errors";
 
 // Datos para el flujo del jugador. Lo consume la API REST (web, mobile, relojes).
@@ -36,9 +36,10 @@ export async function listActiveCourses(db: SupabaseClient, q: ListCoursesQuery)
 }
 
 export async function getCourseForPlay(db: SupabaseClient, courseId: string): Promise<CourseDetailDto> {
-  const [courseRes, holesRes] = await Promise.all([
+  const [courseRes, holesRes, features] = await Promise.all([
     db.from("courses_v").select("id, name, club_name, city, holes_count, location, is_active").eq("id", courseId).maybeSingle(),
     db.from("holes_v").select("number, par, handicap, tee, tees, green").eq("course_id", courseId).order("number"),
+    loadCourseFeatures(db, courseId),
   ]);
   if (courseRes.error) throw fromPg(courseRes.error);
   if (!courseRes.data) throw new ServiceError("Cancha no encontrada", "not_found");
@@ -69,5 +70,29 @@ export async function getCourseForPlay(db: SupabaseClient, courseId: string): Pr
       tees: h.tees ?? {},
       green: h.green && h.green.length >= 3 ? h.green : null,
     })),
+    features,
   };
 }
+
+interface FeatureRow {
+  id: string;
+  kind: FeatureKind;
+  name: string | null;
+  coords: LatLng[] | null;
+}
+
+/** Capa de elementos de la cancha (fuera de límite, bunkers, agua…), en orden. */
+export async function loadCourseFeatures(
+  db: SupabaseClient,
+  courseId: string,
+): Promise<(CourseFeature & { id: string; name: string | null })[]> {
+  const { data, error } = await db
+    .from("course_features_v")
+    .select("id, kind, name, coords")
+    .eq("course_id", courseId)
+    .order("position")
+    .returns<FeatureRow[]>();
+  if (error) throw fromPg(error);
+  return (data ?? []).filter((f) => f.coords?.length).map((f) => ({ id: f.id, kind: f.kind, name: f.name, coords: f.coords! }));
+}
+

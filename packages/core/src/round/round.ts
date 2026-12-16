@@ -1,4 +1,4 @@
-import type { Hole, TeeColor } from "../types";
+import type { CourseFeature, Hole, TeeColor } from "../types";
 
 /** Snapshot de la cancha guardado dentro de la ronda: permite jugar sin conexión. */
 export interface CourseSnapshot {
@@ -7,6 +7,8 @@ export interface CourseSnapshot {
   clubName: string | null;
   holesCount: 9 | 18;
   holes: Hole[];
+  /** Elementos de la cancha (fuera de límite, bunkers, agua…). Opcional: rondas anteriores no lo tienen. */
+  features?: CourseFeature[];
 }
 
 /** Posición desde la que se pegó un golpe (GPS del teléfono al tocar "Marcar golpe"). */

@@ -10,7 +10,7 @@ export function linesGeoJSON(lines: MapLine[] = []): FeatureCollection {
     type: "FeatureCollection",
     features: lines.map((l) => ({
       type: "Feature",
-      properties: { id: l.id, dashed: !!l.dashed, color: l.color ?? "#ffffff" },
+      properties: { id: l.id, dashed: !!l.dashed && !l.dotted, dotted: !!l.dotted, color: l.color ?? "#ffffff" },
       geometry: { type: "LineString", coordinates: l.points.map(toLngLat) },
     })),
   };
@@ -166,7 +166,7 @@ export const OVERLAY_LAYERS = [
     id: "golps-lines-solid",
     type: "line",
     source: "golps-lines",
-    filter: ["!", ["get", "dashed"]],
+    filter: ["all", ["!", ["get", "dashed"]], ["!", ["get", "dotted"]]],
     layout: { "line-cap": "round" },
     paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": 0.9 },
   },
@@ -176,5 +176,22 @@ export const OVERLAY_LAYERS = [
     source: "golps-lines",
     filter: ["get", "dashed"],
     paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": 0.85, "line-dasharray": [2, 2] },
+  },
+  {
+    // Fuera de límite: puntitos blancos con borde oscuro (se ven sobre cualquier imagen).
+    id: "golps-lines-dotted-casing",
+    type: "line",
+    source: "golps-lines",
+    filter: ["get", "dotted"],
+    layout: { "line-cap": "round" },
+    paint: { "line-color": "#0b2a1e", "line-width": 6, "line-opacity": 0.55, "line-dasharray": [0, 1.6] },
+  },
+  {
+    id: "golps-lines-dotted",
+    type: "line",
+    source: "golps-lines",
+    filter: ["get", "dotted"],
+    layout: { "line-cap": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 3.5, "line-dasharray": [0, 2.75] },
   },
 ] as const;

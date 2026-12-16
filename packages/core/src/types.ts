@@ -33,3 +33,33 @@ export interface Hole {
   /** Polígono del green (vértices sin repetir el primero), o null si no está cargado. */
   green: LatLng[] | null;
 }
+
+/**
+ * Elementos de la cancha (capa común a todos los hoyos). Cada tipo tiene una forma:
+ * fuera de límite = línea; bunker y agua = polígono; árbol y marca = punto.
+ */
+export const FEATURE_KINDS = ["ob", "bunker", "water", "tree", "marker"] as const;
+export type FeatureKind = (typeof FEATURE_KINDS)[number];
+export type FeatureShape = "line" | "polygon" | "point";
+export const FEATURE_SHAPE: Record<FeatureKind, FeatureShape> = {
+  ob: "line",
+  bunker: "polygon",
+  water: "polygon",
+  tree: "point",
+  marker: "point",
+};
+
+export interface CourseFeature {
+  id?: string;
+  kind: FeatureKind;
+  name?: string | null;
+  /** Línea: 2+ puntos · polígono: 3+ vértices (sin repetir el primero) · punto: 1. */
+  coords: LatLng[];
+}
+
+/** Puntos mínimos para que un elemento sea válido según su forma. */
+export function minPoints(kind: FeatureKind): number {
+  const shape = FEATURE_SHAPE[kind];
+  return shape === "line" ? 2 : shape === "polygon" ? 3 : 1;
+}
+

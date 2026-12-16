@@ -24,11 +24,13 @@ import {
   undoLastShot,
   type DistanceUnit,
   type GeoFix,
+  type GpsNotice,
   type LatLng,
   type LocationError,
   type Round,
 } from "@golps/core";
 import { IconChevronLeft, IconChevronRight, IconClose, IconExit, IconFlag, IconPin, IconTip } from "@/components/ui/Icons";
+import { useGpsNotice } from "@/lib/location/useGpsNotice";
 import { useLocation } from "@/lib/location/useLocation";
 import { getPlayerSession } from "@/lib/player/session";
 import { isRoundOf, loadRound, saveRound, setCurrentRoundId } from "@/lib/player/store";
@@ -38,6 +40,7 @@ import { useUnit } from "@/lib/player/useUnit";
 import { useWakeLock } from "@/lib/player/useWakeLock";
 import { TeeDot } from "@/lib/player/tees";
 import { ExitSheet } from "./ExitSheet";
+import { GpsNoticeLine } from "./GpsNoticeLine";
 import { HoleMiniMap } from "./HoleMiniMap";
 import { RoundMap } from "./RoundMap";
 import { Scorecard } from "./Scorecard";
@@ -97,6 +100,8 @@ export function RoundScreen({ roundId }: { roundId: string }) {
 
   // Modo prueba: posición simulada (para ver la cancha sin estar ahí, p. ej. al mostrársela a un club).
   const [sim, setSim] = useState<LatLng | null>(null);
+  // Aviso sutil de baja precisión (no en modo prueba: ahí la posición es simulada).
+  const gpsWarn = useGpsNotice(sim ? null : gpsFix, round?.status === "in_progress");
   const fix: GeoFix | null = sim ? { ...sim, accuracyM: 3, timestamp: 0 } : gpsFix;
 
   // "Marcar golpe": si el GPS está impreciso, espera unos segundos una lectura mejor.
@@ -317,6 +322,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         front={gd?.front.distanceM ?? null}
         center={gd?.center.distanceM ?? null}
         back={gd?.back.distanceM ?? null}
+        notice={gpsWarn}
       />
 
       {/* ── Abajo: golpes, putts y tarjeta ── */}
@@ -429,6 +435,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           teeColor={round.tee}
           features={round.course.features}
           tips={hole?.tips}
+          notice={gpsWarn}
         />
       ) : null}
     </div>
@@ -477,6 +484,7 @@ function Distances({
   front,
   center,
   back,
+  notice = null,
 }: {
   className: string;
   style?: React.CSSProperties;
@@ -491,6 +499,8 @@ function Distances({
   front: number | null;
   center: number | null;
   back: number | null;
+  /** Aviso de ubicación imprecisa o desactualizada (al pie del panel). */
+  notice?: GpsNotice | null;
 }) {
   const t = useTranslations();
   const unitLabel = unit === "yd" ? t("common.yards") : t("common.meters");
@@ -561,6 +571,7 @@ function Distances({
       {row(t("distances.back"), fmt(back, unit))}
       {row(t("distances.center"), fmt(center, unit), true)}
       {row(t("distances.front"), fmt(front, unit))}
+      <GpsNoticeLine notice={notice} className="max-w-[11rem] justify-end text-right [@media(max-height:640px)]:-mt-2 [@media(max-height:640px)]:leading-none" />
     </>,
     "gap-[min(14px,1.8dvh)]",
     true,

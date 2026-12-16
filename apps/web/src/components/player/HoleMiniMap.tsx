@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { haversineMeters, holeBearing, polygonCentroid, shotStartPoints, type GeoFix, type GreenDistances, type LatLng, type CourseFeature, type TeeColor } from "@golps/core";
+import { haversineMeters, holeBearing, polygonCentroid, shotStartPoints, type GeoFix, type GreenDistances, type CourseFeature, type LatLng, type TeeColor } from "@golps/core";
 import { featureLayers, NO_FEATURES } from "@/components/map/features";
 import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { TEE_STYLE } from "@/lib/player/tees";

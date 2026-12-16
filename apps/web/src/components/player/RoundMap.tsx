@@ -11,12 +11,15 @@ import {
   type GeoFix,
   type GreenDistances,
   type LatLng,
-  type CourseFeature, type TeeColor,
+  type CourseFeature,
+  type GpsNotice,
+  type TeeColor,
 } from "@golps/core";
 import { Crosshair } from "@/components/map/Crosshair";
 import { featureLayers, NO_FEATURES } from "@/components/map/features";
 import { GolfMap, type MapCircle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
 import { IconChevronLeft, IconTip } from "@/components/ui/Icons";
+import { GpsNoticeLine } from "./GpsNoticeLine";
 import { TipsSheet } from "./TipsSheet";
 import { NO_SHOTS, shotPath, teeColors } from "./HoleMiniMap";
 
@@ -33,6 +36,7 @@ export function RoundMap({
   onMovePlayer,
   shots = NO_SHOTS,
   teeColor,
+  notice = null,
   tips = null,
   features = NO_FEATURES,
 }: {
@@ -51,6 +55,8 @@ export function RoundMap({
   shots?: LatLng[];
   /** Color de la salida del jugador (pinta el chinche del tee). */
   teeColor?: TeeColor;
+  /** Aviso de ubicación imprecisa o desactualizada. */
+  notice?: GpsNotice | null;
   /** Tips del club para el hoyo (botón «Tips»). */
   tips?: string | null;
   /** Capa de elementos de la cancha. */
@@ -183,6 +189,7 @@ export function RoundMap({
           <span className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-cream/85 tabular">
             {t("distances.back").charAt(0)} {fmt(distances?.back.distanceM)} · {t("distances.front").charAt(0)} {fmt(distances?.front.distanceM)}
           </span>
+          <GpsNoticeLine notice={notice} className="mt-1 max-w-[10rem] justify-end text-right" />
         </div>
       </div>
 

@@ -303,5 +303,13 @@
     "deleteFeature": "Borrar este elemento",
     "deleteConfirm": "¿Borrar este elemento del mapa?",
     "tooFew": "Hay elementos incompletos: las líneas necesitan 2 puntos y los polígonos, 3."
+  },
+  "gps": {
+    "warming": "Afinando el GPS · esperá unos segundos",
+    "stale": "Actualizando tu ubicación…",
+    "weak": "GPS impreciso (±{accuracy} m)",
+    "warmingShort": "Afinando GPS…",
+    "staleShort": "Actualizando…",
+    "weakShort": "GPS ±{accuracy} m"
   }
 }

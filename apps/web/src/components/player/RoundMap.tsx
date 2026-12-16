@@ -16,7 +16,8 @@ import {
 import { Crosshair } from "@/components/map/Crosshair";
 import { featureLayers, NO_FEATURES } from "@/components/map/features";
 import { GolfMap, type MapCircle, type MapLine, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
-import { IconChevronLeft } from "@/components/ui/Icons";
+import { IconChevronLeft, IconTip } from "@/components/ui/Icons";
+import { TipsSheet } from "./TipsSheet";
 import { NO_SHOTS, shotPath, teeColors } from "./HoleMiniMap";
 
 /** Mapa satelital del hoyo con la posición del jugador (a pantalla completa, tee abajo y green arriba). */
@@ -32,6 +33,7 @@ export function RoundMap({
   onMovePlayer,
   shots = NO_SHOTS,
   teeColor,
+  tips = null,
   features = NO_FEATURES,
 }: {
   tee: LatLng | null;
@@ -49,12 +51,15 @@ export function RoundMap({
   shots?: LatLng[];
   /** Color de la salida del jugador (pinta el chinche del tee). */
   teeColor?: TeeColor;
+  /** Tips del club para el hoyo (botón «Tips»). */
+  tips?: string | null;
   /** Capa de elementos de la cancha. */
   features?: CourseFeature[];
 }) {
   const t = useTranslations();
   // Mira: distancia desde el jugador hasta el centro del mapa (se mide moviendo el mapa).
   const [aim, setAim] = useState<LatLng | null>(null);
+  const [tipsOpen, setTipsOpen] = useState(false);
   const player = useMemo(() => (fix ? { lat: fix.lat, lng: fix.lng } : null), [fix]);
   const centroid = useMemo(() => (green ? polygonCentroid(green) : null), [green]);
   const playerNear = player && centroid ? haversineMeters(player, centroid) < 800 : false;
@@ -143,14 +148,22 @@ export function RoundMap({
       <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-augusta-deep/85 to-transparent" aria-hidden />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <button
-          onClick={onClose}
-          aria-label={t("player.closeMap")}
-          className="pointer-events-auto flex h-12 shrink-0 items-center gap-1 rounded-[14px] bg-gold pl-2 pr-3.5 text-[15px] font-bold text-ink shadow-lg active:brightness-90"
-        >
-          <IconChevronLeft width={20} height={20} strokeWidth={2.4} />
-          {t("player.back")}
-        </button>
+        <div className="flex shrink-0 flex-col items-start gap-2">
+          <button
+            onClick={onClose}
+            aria-label={t("player.closeMap")}
+            className="pointer-events-auto flex h-12 shrink-0 items-center gap-1 rounded-[14px] bg-gold pl-2 pr-3.5 text-[15px] font-bold text-ink shadow-lg active:brightness-90"
+          >
+            <IconChevronLeft width={20} height={20} strokeWidth={2.4} />
+            {t("player.back")}
+          </button>
+          {tips ? (
+            <button onClick={() => setTipsOpen(true)} className="pointer-events-auto flex min-h-10 items-center gap-1.5 rounded-full border border-cream/15 bg-augusta-deep/80 px-3.5 text-sm font-bold text-cream shadow-lg backdrop-blur-md active:bg-augusta-deep">
+              <IconTip width={17} height={17} strokeWidth={2.2} className="text-gold" />
+              {t("player.tips")}
+            </button>
+          ) : null}
+        </div>
         <div className="flex min-w-0 flex-1 flex-col pt-1">
           <h1 className="font-display text-[26px] font-bold leading-none">
             {t("player.hole")} {holeNumber}
@@ -181,6 +194,7 @@ export function RoundMap({
           </span>
         </div>
       ) : null}
+      {tipsOpen && tips ? <TipsSheet holeNumber={holeNumber} tips={tips} onClose={() => setTipsOpen(false)} /> : null}
     </div>
   );
 }

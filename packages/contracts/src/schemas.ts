@@ -26,6 +26,7 @@ export const HoleSchema = z
         red: LatLngSchema.optional(),
       })
       .describe("Salidas por color. Si falta la del color del jugador, se usa `tee`."),
+    tips: z.string().nullable().describe("Consejos del club para jugar el hoyo."),
     green: PolygonSchema.nullable().describe(
       "Polígono del green. Entrada/centro/fondo se calculan desde la posición del jugador: punto más cercano, centroide y punto más lejano.",
     ),

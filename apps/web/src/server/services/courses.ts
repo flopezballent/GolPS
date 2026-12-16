@@ -30,13 +30,14 @@ interface HoleRow {
   tee: LatLng | null;
   tees: Partial<Record<TeeColor, LatLng>> | null;
   green: LatLng[] | null;
+  tips: string | null;
   tee_meta: PointMeta | null;
   green_meta: PointMeta | null;
   is_complete: boolean;
 }
 
 const COURSE_COLS = "id, club_id, club_name, name, holes_count, city, address, is_active, location";
-const HOLE_COLS = "id, course_id, number, par, handicap, tee, tees, green, tee_meta, green_meta, is_complete";
+const HOLE_COLS = "id, course_id, number, par, handicap, tee, tees, green, tips, tee_meta, green_meta, is_complete";
 
 function toCourse(r: CourseRow, completeHoles: number): CourseSummary {
   return {
@@ -63,6 +64,7 @@ function toHole(r: HoleRow): HoleDetail {
     tee: r.tee,
     tees: r.tees ?? {},
     green: r.green,
+    tips: r.tips,
     teeMeta: r.tee_meta,
     greenMeta: r.green_meta,
     isComplete: r.is_complete,
@@ -198,6 +200,7 @@ export interface HoleInput {
     /** Salidas por color: la que viene se crea o mueve; null la borra. */
     tees?: Partial<Record<TeeColor, PointUpdate>>;
     green?: LatLng[] | null;
+    tips?: string | null;
   };
 }
 

@@ -95,6 +95,7 @@ const holeSchema = z.object({
       .object({ black: pointUpdate.optional(), blue: pointUpdate.optional(), white: pointUpdate.optional(), red: pointUpdate.optional() })
       .optional(),
     green: z.array(latLng).min(3, "El green necesita al menos 3 puntos").max(200).nullable().optional(),
+    tips: z.string().max(2000, "Los tips pueden tener hasta 2000 caracteres").nullable().optional(),
   }),
 });
 

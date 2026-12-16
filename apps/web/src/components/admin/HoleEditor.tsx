@@ -26,7 +26,7 @@ import { GolfMap, type GolfMapHandle, type MapLine, type MapMarker, type MapPoly
 import { HoleDistances } from "@/components/player/HoleDistances";
 import { UnitToggle } from "@/components/player/UnitToggle";
 import { Button } from "@/components/ui/Button";
-import { IconChevronLeft, IconChevronRight, IconEye, IconFit, IconPencil, IconTrash } from "@/components/ui/Icons";
+import { IconChevronLeft, IconChevronRight, IconEye, IconFit, IconPencil, IconTip, IconTrash } from "@/components/ui/Icons";
 import type { HoleDetail } from "@/lib/domain";
 import { TEE_STYLE } from "@/lib/player/tees";
 
@@ -90,12 +90,16 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
   const [selectedVertex, setSelectedVertex] = useState<number | null>(null);
   const [mode, setMode] = useState<Mode>("edit");
   const [parOpen, setParOpen] = useState(false);
+  // Tips del hoyo (texto del club para el jugador).
+  const [tips, setTips] = useState(hole.tips ?? "");
+  const [tipsOpen, setTipsOpen] = useState(false);
+  const tipsDirty = tips.trim() !== (hole.tips ?? "").trim();
   const [unit, setUnit] = useState<DistanceUnit>("yd");
   const [player, setPlayer] = useState<LatLng | null>(null);
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [saving, startSaving] = useTransition();
 
-  const dirty = teesDirty.length > 0 || greenDirty || par !== hole.par || handicap !== hole.handicap;
+  const dirty = teesDirty.length > 0 || greenDirty || tipsDirty || par !== hole.par || handicap !== hole.handicap;
   const primaryTee = TEE_PRIORITY.map((c) => tees[c]).find(Boolean) ?? null;
   /** Salida de referencia: la elegida (si está cargada) o la principal. */
   const refTee = (isTee(selected) && tees[selected]) || primaryTee;
@@ -263,11 +267,16 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
       setMessage({ tone: "error", text: t("hole.greenTooFew") });
       return;
     }
-    const changes: { tees?: Partial<Record<TeeColor, (LatLng & { source: "map" }) | null>>; green?: LatLng[] | null } = {};
+    const changes: {
+      tees?: Partial<Record<TeeColor, (LatLng & { source: "map" }) | null>>;
+      green?: LatLng[] | null;
+      tips?: string | null;
+    } = {};
     if (teesDirty.length) {
       changes.tees = Object.fromEntries(teesDirty.map((c) => [c, tees[c] ? { ...tees[c]!, source: "map" as const } : null]));
     }
     if (greenDirty) changes.green = green.length >= 3 ? green : null;
+    if (tipsDirty) changes.tips = tips.trim() || null;
     startSaving(async () => {
       const r = await saveHoleAction(courseId, hole.id, { par, handicap, changes });
       if (r.ok) {
@@ -399,7 +408,10 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
             </Link>
             <h1 className="font-display text-2xl font-bold leading-tight">{t("hole.title", { number: hole.number })}</h1>
             <button
-              onClick={() => setParOpen((o) => !o)}
+              onClick={() => {
+                setParOpen((o) => !o);
+                setTipsOpen(false);
+              }}
               aria-expanded={parOpen}
               aria-label={t("hole.editParHcp")}
               className="mt-0.5 flex min-h-10 items-center gap-1.5 rounded-full bg-gold px-4 text-sm font-bold text-ink"
@@ -474,8 +486,43 @@ export function HoleEditor({ courseId, courseName, holesCount, courseLocation, h
           </div>
         ) : null}
 
-        {/* Encuadrar + vista del jugador */}
+        {tipsOpen ? (
+          <div className={`${panel} flex w-full max-w-xl flex-col gap-2 p-3`}>
+            <label htmlFor="hole-tips" className="text-xs font-bold uppercase tracking-[0.2em] text-cream/80">
+              {t("hole.tipsTitle")}
+            </label>
+            <textarea
+              id="hole-tips"
+              value={tips}
+              onChange={(e) => setTips(e.target.value)}
+              maxLength={2000}
+              rows={5}
+              placeholder={t("hole.tipsPlaceholder")}
+              className="max-h-[40dvh] min-h-28 w-full resize-y rounded-[14px] border border-cream/25 bg-black/25 px-3 py-2 text-base text-cream outline-none placeholder:text-cream/45 focus:border-gold"
+            />
+            <div className="flex items-center justify-between text-xs text-cream/70">
+              <span>{t("hole.tipsHint")}</span>
+              <span className="tabular">{tips.length}/2000</span>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Tips + encuadrar + vista del jugador */}
         <div className="flex w-full max-w-xl justify-end gap-2">
+          <button
+            onClick={() => {
+              setTipsOpen((o) => !o);
+              setParOpen(false);
+            }}
+            aria-expanded={tipsOpen}
+            aria-label={t("hole.tipsTitle")}
+            title={t("hole.tipsTitle")}
+            className={`${roundBtnBase} w-auto gap-1.5 px-3 text-sm font-bold ${tipsOpen ? "bg-gold text-ink" : "bg-augusta-deep/85 text-cream"}`}
+          >
+            <IconTip width={18} height={18} strokeWidth={2.2} />
+            {t("hole.tips")}
+            {tips.trim() ? <span className="size-2 rounded-full bg-gold" aria-hidden /> : null}
+          </button>
           {allPoints.length >= 2 ? (
             <button
               onClick={() => fitTo(mode === "edit" ? selected : "white")}

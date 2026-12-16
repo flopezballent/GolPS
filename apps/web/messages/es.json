@@ -130,7 +130,11 @@
     "fitGreen": "Encuadrar green",
     "lengths": "Largo:",
     "teeToGreen": "{distance} al centro del green",
-    "needOneTee": "El hoyo necesita al menos una salida: elegí un color y hacé clic en el mapa."
+    "needOneTee": "El hoyo necesita al menos una salida: elegí un color y hacé clic en el mapa.",
+    "tips": "Tips",
+    "tipsTitle": "Tips para jugar el hoyo",
+    "tipsPlaceholder": "Ej.: Desde el tee apuntá al bunker de la izquierda; el green cae hacia adelante.",
+    "tipsHint": "Lo ven los jugadores con el botón «Tips»."
   },
   "distances": {
     "front": "Entrada",
@@ -246,7 +250,10 @@
     "reviewHint": "Tocá el número de un hoyo para ver el recorrido de tus golpes.",
     "shotN": "Golpe {n}",
     "toGreenCenter": "al centro del green",
-    "noShotsMarked": "No marcaste golpes en este hoyo."
+    "noShotsMarked": "No marcaste golpes en este hoyo.",
+    "tips": "Tips",
+    "tipsOf": "Tips · Hoyo {hole}",
+    "close": "Cerrar"
   },
   "parts": {
     "tee": "Tee",

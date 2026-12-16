@@ -28,7 +28,7 @@ import {
   type LocationError,
   type Round,
 } from "@golps/core";
-import { IconChevronLeft, IconChevronRight, IconClose, IconExit, IconFlag, IconPin } from "@/components/ui/Icons";
+import { IconChevronLeft, IconChevronRight, IconClose, IconExit, IconFlag, IconPin, IconTip } from "@/components/ui/Icons";
 import { useLocation } from "@/lib/location/useLocation";
 import { getPlayerSession } from "@/lib/player/session";
 import { isRoundOf, loadRound, saveRound, setCurrentRoundId } from "@/lib/player/store";
@@ -41,6 +41,7 @@ import { ExitSheet } from "./ExitSheet";
 import { HoleMiniMap } from "./HoleMiniMap";
 import { RoundMap } from "./RoundMap";
 import { Scorecard } from "./Scorecard";
+import { TipsSheet } from "./TipsSheet";
 
 /** Precisión suficiente para marcar un golpe y cuánto esperar una mejor (si no la hay). */
 const GOOD_ACCURACY_M = 15;
@@ -106,6 +107,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
     roundRef.current = round;
   });
   const [pendingShot, setPendingShot] = useState(false);
+  const [tipsOpen, setTipsOpen] = useState(false);
   // Aviso "Golpe N marcado · Deshacer" durante unos segundos después de marcar.
   const [justMarked, setJustMarked] = useState<{ hole: number; n: number } | null>(null);
 
@@ -228,7 +230,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         distances={gd}
         className="absolute inset-0"
         fadeRight={0.46}
-        padTop={chrome.top + (sim ? 64 : 24)}
+        padTop={chrome.top + 24 + (hole?.tips ? 48 : 0) + (sim ? 48 : 0)}
         padBottom={chrome.bottom + ROW + 12}
         attributionBottom={chrome.bottom + 12}
         attributionLeft
@@ -280,11 +282,22 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         </div>
       </header>
 
+      {/* Arriba a la izquierda: tips del club (si hay) y el aviso de modo prueba */}
+      {hole?.tips ? (
+        <button
+          onClick={() => setTipsOpen(true)}
+          style={{ top: chrome.top + 8 }}
+          className="absolute left-3 z-10 flex min-h-10 items-center gap-1.5 rounded-full border border-cream/15 bg-augusta-deep/80 px-3.5 text-sm font-bold text-cream shadow-lg backdrop-blur-md active:bg-augusta-deep"
+        >
+          <IconTip width={17} height={17} strokeWidth={2.2} className="text-gold" />
+          {t("tips")}
+        </button>
+      ) : null}
       {sim ? (
         <button
           onClick={() => setSim(null)}
           aria-label={`${t("simBadge")} · ${t("simExit")}`}
-          style={{ top: chrome.top + 8 }}
+          style={{ top: chrome.top + 8 + (hole?.tips ? 48 : 0) }}
           className="absolute left-3 z-10 flex min-h-10 items-center gap-1.5 rounded-full bg-gold px-3 text-xs font-extrabold uppercase tracking-[0.08em] text-ink"
         >
           {t("simBadge")} <IconClose width={14} height={14} strokeWidth={2.8} />
@@ -391,6 +404,8 @@ export function RoundScreen({ roundId }: { roundId: string }) {
         </div>
       </div>
 
+      {tipsOpen && hole?.tips ? <TipsSheet holeNumber={holeNumber} tips={hole.tips} onClose={() => setTipsOpen(false)} /> : null}
+
       {overlay === "exit" ? (
         <ExitSheet
           onCancel={() => setOverlay("none")}
@@ -413,6 +428,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
           shots={shots}
           teeColor={round.tee}
           features={round.course.features}
+          tips={hole?.tips}
         />
       ) : null}
     </div>

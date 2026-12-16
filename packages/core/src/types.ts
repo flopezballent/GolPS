@@ -30,6 +30,8 @@ export interface Hole {
   tee: LatLng | null;
   /** Salidas por color (opcional: rondas guardadas antes no las tienen). */
   tees?: Partial<Record<TeeColor, LatLng>>;
+  /** Consejos del club para jugar el hoyo (texto libre). */
+  tips?: string | null;
   /** Polígono del green (vértices sin repetir el primero), o null si no está cargado. */
   green: LatLng[] | null;
 }

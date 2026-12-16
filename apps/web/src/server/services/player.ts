@@ -38,7 +38,7 @@ export async function listActiveCourses(db: SupabaseClient, q: ListCoursesQuery)
 export async function getCourseForPlay(db: SupabaseClient, courseId: string): Promise<CourseDetailDto> {
   const [courseRes, holesRes, features] = await Promise.all([
     db.from("courses_v").select("id, name, club_name, city, holes_count, location, is_active").eq("id", courseId).maybeSingle(),
-    db.from("holes_v").select("number, par, handicap, tee, tees, green").eq("course_id", courseId).order("number"),
+    db.from("holes_v").select("number, par, handicap, tee, tees, green, tips").eq("course_id", courseId).order("number"),
     loadCourseFeatures(db, courseId),
   ]);
   if (courseRes.error) throw fromPg(courseRes.error);
@@ -54,6 +54,7 @@ export async function getCourseForPlay(db: SupabaseClient, courseId: string): Pr
     tee: LatLng | null;
     tees: Partial<Record<TeeColor, LatLng>> | null;
     green: LatLng[] | null;
+    tips: string | null;
   };
   return {
     id: c.id,
@@ -68,6 +69,7 @@ export async function getCourseForPlay(db: SupabaseClient, courseId: string): Pr
       handicap: h.handicap,
       tee: h.tee,
       tees: h.tees ?? {},
+      tips: h.tips,
       green: h.green && h.green.length >= 3 ? h.green : null,
     })),
     features,

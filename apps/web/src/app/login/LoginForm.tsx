@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { GoogleLogo } from "@/components/ui/Icons";
 import { createClient } from "@/lib/supabase/client";
+import { isNativeApp, nativeAuthRedirect } from "@/lib/native/platform";
 
 export function LoginForm({ next, initialError }: { next: string; initialError: string | null }) {
   const t = useTranslations("auth");
@@ -13,7 +14,10 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(initialError);
 
-  const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+  // En la app de iPhone el login vuelve por golps:// (si no, el link abriría Safari y la
+  // sesión quedaría allá, no en la app).
+  const redirectTo = () =>
+    isNativeApp() ? nativeAuthRedirect(next) : `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
   async function sendLink(e: React.FormEvent) {
     e.preventDefault();
@@ -33,11 +37,18 @@ export function LoginForm({ next, initialError }: { next: string; initialError: 
 
   async function google() {
     setError(null);
-    const { error } = await createClient().auth.signInWithOAuth({
+    // Google no deja iniciar sesión dentro de un WebView: en la app se abre el navegador del
+    // sistema y la vuelta llega por golps://auth/callback (ver lib/native/auth).
+    const native = isNativeApp();
+    const { data, error } = await createClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: redirectTo() },
+      options: { redirectTo: redirectTo(), skipBrowserRedirect: native },
     });
-    if (error) setError(error.message);
+    if (error) return setError(error.message);
+    if (native && data.url) {
+      const { openAuthUrl } = await import("@/lib/native/auth");
+      await openAuthUrl(data.url);
+    }
   }
 
   // Código de 6 dígitos: funciona aunque el link del email se abra en otro navegador

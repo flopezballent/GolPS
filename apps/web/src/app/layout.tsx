@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SyncManager } from "@/components/player/SyncManager";
+import { NativeBridge } from "@/components/native/NativeBridge";
 import "./globals.css";
 
 const display = Playfair_Display({
@@ -37,6 +38,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-augusta font-sans text-cream">
         <NextIntlClientProvider>
           <SyncManager />
+          <NativeBridge />
           {children}
         </NextIntlClientProvider>
       </body>

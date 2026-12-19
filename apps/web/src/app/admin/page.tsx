@@ -34,9 +34,12 @@ export default async function AdminHome() {
               <h2 className="font-display text-[26px] font-bold leading-tight">{club.name}</h2>
               {club.city ? <p className="text-cream/75">{club.city}</p> : null}
             </div>
-            <ButtonLink href={`/admin/clubs/${club.id}/courses/new`} size="md">
-              + {t("newCourse")}
-            </ButtonLink>
+            {/* Un club tiene una sola cancha: el botón solo aparece mientras no la cargó. */}
+            {club.courses.length === 0 ? (
+              <ButtonLink href={`/admin/clubs/${club.id}/courses/new`} size="md">
+                + {t("newCourse")}
+              </ButtonLink>
+            ) : null}
           </div>
 
           {club.courses.length === 0 ? <p className="font-display text-lg italic text-cream/75">{t("noCourses")}</p> : null}

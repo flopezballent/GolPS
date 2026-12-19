@@ -126,6 +126,14 @@ export async function getClubName(clubId: string): Promise<string> {
   return data.name as string;
 }
 
+/** Cancha del club (cada club tiene una sola), o null si todavía no la cargó. */
+export async function getClubCourseId(clubId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("courses").select("id").eq("club_id", clubId).maybeSingle();
+  if (error) throw fromPg(error);
+  return (data?.id as string | undefined) ?? null;
+}
+
 /** Cancha con todos sus hoyos. Lanza not_found si no existe o no es visible. */
 export async function getCourseDetail(courseId: string): Promise<CourseDetail> {
   const supabase = await createClient();

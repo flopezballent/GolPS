@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>GolPS</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #006747; color: #f6f1e1; font-family: -apple-system, system-ui, sans-serif; }
+      main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px; box-sizing: border-box; text-align: center; }
+      h1 { font-family: Georgia, serif; font-size: 34px; margin: 0; }
+      p { margin: 0; font-size: 17px; line-height: 1.4; opacity: .9; max-width: 22rem; }
+      button { margin-top: 8px; min-height: 52px; padding: 0 28px; border: 0; border-radius: 16px; background: #ffcd00; color: #0b2a1e; font-size: 17px; font-weight: 800; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>GolPS</h1>
+      <p>No pudimos abrir GolPS. Revisá que tengas señal o Wi-Fi y volvé a intentar.</p>
+      <button onclick="location.href = window.GOLPS_URL || 'https://web-chi-one-cie1phgstf.vercel.app'">Reintentar</button>
+    </main>
+  </body>
+</html>

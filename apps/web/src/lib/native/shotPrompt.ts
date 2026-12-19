@@ -45,6 +45,10 @@ export async function showShotPrompt(data: ShotPromptData & { shotNumber: number
         title: `Hoyo ${data.hole} · ¿golpe ${shotNumber}?`,
         body: "Te detuviste. ¿Registro el golpe en este lugar?",
         actionTypeId: ACTION_TYPE,
+        // Con sonido el Apple Watch vibra (sin sonido la notificación llega muda al reloj).
+        // Archivo en apps/mobile/www; si faltara, iOS usa el sonido por defecto.
+        sound: "golpe.wav",
+        interruptionLevel: "active",
         extra,
       },
     ],

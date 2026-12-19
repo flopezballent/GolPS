@@ -44,6 +44,13 @@ export function circlesGeoJSON(circles: MapCircle[] = []): FeatureCollection {
   };
 }
 
+export function heatGeoJSON(points: LatLng[] = []): FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: points.map((p) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: toLngLat(p) } })),
+  };
+}
+
 /** Dónde se ancla el elemento respecto de la coordenada. */
 export type MarkerAnchor = "center" | "bottom";
 
@@ -178,6 +185,28 @@ export const OVERLAY_LAYERS = [
     type: "line",
     source: "golps-polygons",
     paint: { "line-color": ["get", "line"], "line-width": ["get", "width"] },
+  },
+  {
+    // Mapa de calor: el radio crece con el zoom para que cubra unos ~15 m en el terreno.
+    id: "golps-heat",
+    type: "heatmap",
+    source: "golps-heat",
+    paint: {
+      "heatmap-radius": ["interpolate", ["exponential", 2], ["zoom"], 14, 6, 16, 18, 18, 60, 20, 200],
+      "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 18, 1.2],
+      "heatmap-opacity": 0.8,
+      "heatmap-color": [
+        "interpolate",
+        ["linear"],
+        ["heatmap-density"],
+        0, "rgba(0,0,0,0)",
+        0.15, "rgba(56,189,248,.55)",
+        0.4, "#22c55e",
+        0.65, "#facc15",
+        0.85, "#f97316",
+        1, "#dc2626",
+      ],
+    },
   },
   { id: "golps-circles-fill", type: "fill", source: "golps-circles", paint: { "fill-color": "#3b82f6", "fill-opacity": 0.18 } },
   { id: "golps-circles-line", type: "line", source: "golps-circles", paint: { "line-color": "#93c5fd", "line-width": 1.5 } },

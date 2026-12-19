@@ -83,6 +83,15 @@
       "dangerZone": "Zona peligrosa",
       "incomplete": "Incompleto",
       "complete": "Completo"
+    },
+    "sections": {
+      "course": "Cancha",
+      "courseBody": "Hoyos, salidas, greens, fuera de límite, bunkers y tips.",
+      "courseEmpty": "Cargá tu cancha para empezar.",
+      "stats": "Estadísticas",
+      "statsBody": "Mapas de calor y golpes promedio por hoyo.",
+      "statsRounds": "{count, plural, =0 {Todavía sin rondas jugadas} one {# ronda jugada} other {# rondas jugadas}}",
+      "statsLocked": "Disponible cuando cargues la cancha."
     }
   },
   "hole": {
@@ -311,5 +320,41 @@
     "warmingShort": "Afinando GPS…",
     "staleShort": "Actualizando…",
     "weakShort": "GPS ±{accuracy} m"
+  },
+  "stats": {
+    "title": "Estadísticas",
+    "rounds": "Rondas jugadas",
+    "finished": "Terminadas",
+    "holesPlayed": "Hoyos jugados",
+    "shotsMarked": "Golpes marcados",
+    "lastPlayed": "Última ronda: {date}",
+    "emptyTitle": "Todavía no hay rondas jugadas",
+    "emptyBody": "Las estadísticas se arman solas cuando los jugadores juegan tu cancha con GolPS. Son anónimas: nunca se muestra quién jugó.",
+    "byHole": "Por hoyo",
+    "avg": "Promedio",
+    "vsPar": "vs. par",
+    "putts": "Putts",
+    "plays": "{count, plural, =0 {Sin jugar} one {# vez} other {# veces}}",
+    "noPlays": "Nadie jugó este hoyo todavía.",
+    "results": "Resultados",
+    "eagles": "Águila o mejor",
+    "birdies": "Birdie",
+    "pars": "Par",
+    "bogeys": "Bogey",
+    "doubles": "Doble o peor",
+    "teeShot": "Salida promedio",
+    "heatTitle": "Mapa de calor",
+    "heatAll": "Dónde caen",
+    "heatTee": "Salidas",
+    "heatFrom": "Desde dónde",
+    "heatCount": "{count, plural, =0 {Sin golpes marcados} one {# golpe} other {# golpes}}",
+    "heatEmpty": "Todavía no hay golpes marcados en este hoyo. Aparecen cuando los jugadores usan «Marcar golpe».",
+    "anonymous": "Datos anónimos de todas las rondas jugadas con GolPS.",
+    "hardest": "Más difícil",
+    "easiest": "Más fácil",
+    "heatAllHint": "Dónde terminan todos los golpes marcados.",
+    "heatTeeHint": "Dónde quedan las pelotas después de la salida.",
+    "heatFromHint": "Desde dónde pegan los jugadores cada golpe.",
+    "timesPlayed": "Veces jugado"
   }
 }

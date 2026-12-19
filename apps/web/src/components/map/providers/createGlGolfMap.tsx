@@ -6,7 +6,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type ReactNode } from
 import type { FeatureCollection } from "geojson";
 import { fitRotated, type Padding } from "@golps/core";
 import type { GolfMapProps, MapPadding } from "../types";
-import { circlesGeoJSON, linesGeoJSON, markerAnchor, OVERLAY_LAYERS, polygonsGeoJSON, styleMarkerEl, toLngLat, type MarkerAnchor } from "./shared";
+import { circlesGeoJSON, heatGeoJSON, linesGeoJSON, markerAnchor, OVERLAY_LAYERS, polygonsGeoJSON, styleMarkerEl, toLngLat, type MarkerAnchor } from "./shared";
 
 type LngLatTuple = [number, number];
 
@@ -71,6 +71,7 @@ export function createGlGolfMap(adapter: GlAdapter) {
     lines = [],
     circles = [],
     polygons = [],
+    heatPoints,
     variant = "satellite",
     fitPadding = 60,
     showControls = true,
@@ -132,6 +133,7 @@ export function createGlGolfMap(adapter: GlAdapter) {
         map.addSource("golps-polygons", { type: "geojson", data: polygonsGeoJSON() });
         map.addSource("golps-lines", { type: "geojson", data: linesGeoJSON() });
         map.addSource("golps-circles", { type: "geojson", data: circlesGeoJSON() });
+        map.addSource("golps-heat", { type: "geojson", data: heatGeoJSON() });
         OVERLAY_LAYERS.forEach((layer) => map.addLayer(layer));
         // Los créditos compactos arrancan desplegados y se pliegan al mover el mapa; en un mapa
         // fijo nunca se moverían, así que los plegamos al cargar (queda el ícono ⓘ).
@@ -216,6 +218,11 @@ export function createGlGolfMap(adapter: GlAdapter) {
       if (!loaded) return;
       (mapRef.current?.getSource("golps-circles") as GlSource | undefined)?.setData(circlesGeoJSON(circles));
     }, [circles, loaded]);
+
+    useEffect(() => {
+      if (!loaded) return;
+      (mapRef.current?.getSource("golps-heat") as GlSource | undefined)?.setData(heatGeoJSON(heatPoints));
+    }, [heatPoints, loaded]);
 
     useImperativeHandle(ref, () => ({
       centerOn(position, zoom) {

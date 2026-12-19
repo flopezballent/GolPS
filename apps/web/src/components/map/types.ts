@@ -87,6 +87,8 @@ export interface GolfMapProps {
   lines?: MapLine[];
   circles?: MapCircle[];
   polygons?: MapPolygon[];
+  /** Mapa de calor: dónde se concentran estos puntos (p. ej. dónde caen los golpes). */
+  heatPoints?: LatLng[];
   variant?: "satellite" | "streets";
   /** Margen para encuadres (initialFit y fitPoints), p. ej. para no quedar bajo barras superpuestas. */
   fitPadding?: MapPadding;

@@ -61,6 +61,12 @@ export const IconFlag = (p: SVGProps<SVGSVGElement>) => (
     <path d="M6 21V3l11 4.5L6 12" />
   </svg>
 );
+export const IconChart = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />
+  </svg>
+);
+
 export const IconExit = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h11" />

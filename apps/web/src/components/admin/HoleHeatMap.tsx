@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { holeBearing, polygonCentroid, TEE_COLORS, type CourseFeature, type LatLng, type TeeColor } from "@golps/core";
 import { featureLayers } from "@/components/map/features";
 import { GolfMap, type MapMarker, type MapPolygon } from "@/components/map/GolfMap";
-import { TEE_STYLE } from "@/lib/player/tees";
 
 /** Golpe anónimo, lo justo para el mapa. */
 export interface HeatShot {
@@ -42,18 +41,11 @@ export function HoleHeatMap({
   const teeList = useMemo(() => TEE_COLORS.flatMap((c) => (tees[c] ? [{ color: c, p: tees[c]! }] : [])), [tees]);
   const mainTee = teeList[0]?.p ?? null;
 
+  // Sin chinches de salidas (tapan el calor cerca del tee): solo el centro del green. Las
+  // salidas se usan igual para encuadrar y orientar el hoyo.
   const markers = useMemo<MapMarker[]>(
-    () => [
-      ...teeList.map(({ color, p }) => ({
-        id: `tee-${color}`,
-        kind: "tee" as const,
-        position: p,
-        fill: TEE_STYLE[color].bg,
-        textColor: TEE_STYLE[color].fg,
-      })),
-      ...(centroid ? [{ id: "center", kind: "green_center" as const, position: centroid, variant: "dot" as const }] : []),
-    ],
-    [teeList, centroid],
+    () => (centroid ? [{ id: "center", kind: "green_center", position: centroid, variant: "dot" }] : []),
+    [centroid],
   );
   const layer = useMemo(() => featureLayers(features), [features]);
   const polygons = useMemo<MapPolygon[]>(

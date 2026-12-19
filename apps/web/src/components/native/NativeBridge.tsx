@@ -10,14 +10,17 @@ import { isNativeApp } from "@/lib/native/platform";
 export function NativeBridge() {
   useEffect(() => {
     if (!isNativeApp()) return;
-    let stop: (() => void) | undefined;
     let alive = true;
-    void import("@/lib/native/auth").then(({ listenAuthReturn }) => {
-      if (alive) stop = listenAuthReturn();
+    const stops: (() => void)[] = [];
+    // Vuelta del login (golps://auth/callback) y botones del aviso «¿Registrar golpe?»: se
+    // escuchan acá, en toda la app, para que funcionen aunque la pantalla de juego no esté abierta.
+    void Promise.all([import("@/lib/native/auth"), import("@/lib/native/shotPrompt")]).then(([auth, shot]) => {
+      if (!alive) return;
+      stops.push(auth.listenAuthReturn(), shot.listenShotPromptActions());
     });
     return () => {
       alive = false;
-      stop?.();
+      stops.forEach((stop) => stop());
     };
   }, []);
   return null;

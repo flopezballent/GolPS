@@ -38,6 +38,8 @@ import { downloadRound } from "@/lib/player/remote";
 import { scheduleSync } from "@/lib/player/sync";
 import { useUnit } from "@/lib/player/useUnit";
 import { useWakeLock } from "@/lib/player/useWakeLock";
+import { ROUND_UPDATED_EVENT } from "@/lib/player/promptedShot";
+import { useShotPrompt } from "@/lib/native/useShotPrompt";
 import { TeeDot } from "@/lib/player/tees";
 import { ExitSheet } from "./ExitSheet";
 import { GpsNoticeLine } from "./GpsNoticeLine";
@@ -112,6 +114,20 @@ export function RoundScreen({ roundId }: { roundId: string }) {
     fixRef.current = fix;
     roundRef.current = round;
   });
+  // App de iPhone: si te detenés con el teléfono bloqueado, aviso «¿Registrar golpe?».
+  const shotMarkedAt = useShotPrompt(round, sim ? null : gpsFix, !sim);
+  // Golpes anotados desde ese aviso (fuera de esta pantalla): traer la ronda actualizada.
+  useEffect(() => {
+    const onUpdated = (e: Event) => {
+      const r = (e as CustomEvent<Round>).detail;
+      if (r.id !== roundId) return;
+      setRound(r);
+      const last = getScore(r, r.currentHole).shots?.at(-1);
+      if (last) shotMarkedAt(last);
+    };
+    window.addEventListener(ROUND_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(ROUND_UPDATED_EVENT, onUpdated);
+  });
   const [pendingShot, setPendingShot] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
   // Aviso "Golpe N marcado · Deshacer" durante unos segundos después de marcar.
@@ -153,6 +169,7 @@ export function RoundScreen({ roundId }: { roundId: string }) {
     if (next === current) return;
     setRound(next);
     void saveRound(next).then(() => scheduleSync(next));
+    shotMarkedAt(at);
     setJustMarked({ hole, n });
   }
 

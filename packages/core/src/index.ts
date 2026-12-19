@@ -9,3 +9,4 @@ export * from "./round/round";
 export * from "./geo/camera";
 export * from "./round/sync";
 export * from "./round/shots";
+export * from "./round/stillness";

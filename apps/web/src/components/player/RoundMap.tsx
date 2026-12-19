@@ -23,6 +23,9 @@ import { GpsNoticeLine } from "./GpsNoticeLine";
 import { TipsSheet } from "./TipsSheet";
 import { NO_SHOTS, shotPath, teeColors } from "./HoleMiniMap";
 
+/** Punto medio de un tramo corto (a escala de un hoyo, el promedio de coordenadas alcanza). */
+const midpoint = (a: LatLng, b: LatLng): LatLng => ({ lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });
+
 /** Mapa satelital del hoyo con la posición del jugador (a pantalla completa, tee abajo y green arriba). */
 export function RoundMap({
   tee,
@@ -69,6 +72,8 @@ export function RoundMap({
   const player = useMemo(() => (fix ? { lat: fix.lat, lng: fix.lng } : null), [fix]);
   const centroid = useMemo(() => (green ? polygonCentroid(green) : null), [green]);
   const playerNear = player && centroid ? haversineMeters(player, centroid) < 800 : false;
+  // Desde dónde se mide la mira: el jugador si está en el hoyo; si no, la salida (para estudiar el hoyo).
+  const origin = playerNear ? player : tee;
 
   const markers = useMemo<MapMarker[]>(() => {
     const ms: MapMarker[] = [];
@@ -81,8 +86,14 @@ export function RoundMap({
     if (centroid) ms.push({ id: "center", kind: "green_center", position: centroid, variant: "dot" });
     shots.forEach((p, i) => ms.push({ id: `shot-${i}`, kind: "shot", position: p, label: String(i + 1) }));
     if (player) ms.push({ id: "player", kind: "player", position: player, draggable: !!onMovePlayer });
+    // Distancias de la línea de juego, en la mitad de cada tramo: origen → mira y mira → green.
+    if (origin && aim && centroid) {
+      const fmtLeg = (a: LatLng, b: LatLng) => String(Math.round(metersTo(haversineMeters(a, b), unit)));
+      ms.push({ id: "leg-1", kind: "distance", position: midpoint(origin, aim), label: fmtLeg(origin, aim) });
+      ms.push({ id: "leg-2", kind: "distance", position: midpoint(aim, centroid), label: fmtLeg(aim, centroid) });
+    }
     return ms;
-  }, [tee, distances, playerNear, centroid, player, onMovePlayer, shots, teeColor]);
+  }, [tee, distances, playerNear, centroid, player, onMovePlayer, shots, teeColor, origin, aim, unit]);
 
   // Capa de la cancha (fuera de límite, bunkers, agua) debajo del green y las líneas del jugador.
   const layer = useMemo(() => featureLayers(features), [features]);
@@ -94,14 +105,13 @@ export function RoundMap({
   // Línea de juego: jugador → entrada → centro → fondo (todos alineados, como Garmin).
   const lines = useMemo<MapLine[]>(
     () =>
-      player && centroid && playerNear
-        ? [
-            ...layer.lines,
-            { id: "aim", points: [player, distances?.method === "line" ? distances.back.point : centroid], dashed: true },
-            ...shotPath(shots, player, tee),
-          ]
-        : [...layer.lines, ...shotPath(shots, null, tee)],
-    [player, centroid, playerNear, distances, shots, tee, layer],
+      [
+        ...layer.lines,
+        // Línea de juego quebrada en la mira: origen → punto elegido → centro del green.
+        ...(origin && aim && centroid ? [{ id: "aim", points: [origin, aim, centroid] }] : []),
+        ...shotPath(shots, playerNear ? player : null, tee),
+      ],
+    [origin, aim, centroid, playerNear, player, shots, tee, layer],
   );
 
   const circles = useMemo<MapCircle[]>(
@@ -141,14 +151,8 @@ export function RoundMap({
         onCenterChange={setAim}
       />
 
-      {/* Mira central con la distancia desde tu posición */}
+      {/* Mira central: el punto elegido (las distancias van sobre la línea de juego). */}
       <Crosshair className="z-[5]" />
-      <span
-        className="pointer-events-none absolute left-1/2 top-1/2 z-[5] -translate-x-1/2 -translate-y-[calc(100%+30px)] whitespace-nowrap rounded-full bg-augusta px-2.5 py-1 text-sm font-bold text-white shadow-lg tabular"
-        aria-live="polite"
-      >
-        {player && aim ? `${Math.round(metersTo(haversineMeters(player, aim), unit))} ${unitLabel}` : t("distances.noGps")}
-      </span>
 
       {/* Degradé superior para que el encabezado se lea sobre cualquier imagen */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-augusta-deep/85 to-transparent" aria-hidden />

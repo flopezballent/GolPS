@@ -48,7 +48,7 @@ export function circlesGeoJSON(circles: MapCircle[] = []): FeatureCollection {
 export type MarkerAnchor = "center" | "bottom";
 
 export function markerAnchor(m: Pick<MapMarker, "kind" | "variant">): MarkerAnchor {
-  return m.variant === "dot" || m.kind === "player" || m.kind === "vertex" || m.kind === "midpoint" || m.kind === "shot" ? "center" : "bottom";
+  return m.variant === "dot" || m.kind === "player" || m.kind === "vertex" || m.kind === "midpoint" || m.kind === "shot" || m.kind === "distance" ? "center" : "bottom";
 }
 
 const PIN_W = 26;
@@ -116,6 +116,25 @@ export function styleMarkerEl(el: HTMLElement, m: MapMarker) {
       alignItems: "center",
       justifyContent: "center",
       font: "800 11px/1 system-ui, sans-serif",
+      filter: "none",
+    } satisfies Partial<CSSStyleDeclaration>);
+    return;
+  }
+
+  if (m.kind === "distance") {
+    // Distancia de un tramo de la línea de juego: cartel oscuro con número grande.
+    el.textContent = m.label ?? "";
+    Object.assign(el.style, {
+      padding: "3px 10px",
+      borderRadius: "9999px",
+      background: s.bg,
+      color: s.fg,
+      border: "1px solid rgba(255,255,255,.25)",
+      boxShadow: "0 1px 6px rgba(0,0,0,.55)",
+      font: "800 20px/1.15 system-ui, sans-serif",
+      fontVariantNumeric: "tabular-nums",
+      whiteSpace: "nowrap",
+      pointerEvents: "none",
       filter: "none",
     } satisfies Partial<CSSStyleDeclaration>);
     return;

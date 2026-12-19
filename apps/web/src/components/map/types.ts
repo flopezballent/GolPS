@@ -17,7 +17,9 @@ export type MarkerKind =
   /** Punto medio de un lado: al arrastrarlo se crea un vértice nuevo. */
   | "midpoint"
   /** Golpe marcado por el jugador (círculo con el número de golpe en `label`). */
-  | "shot";
+  | "shot"
+  /** Cartel de distancia sobre la línea de juego (texto en `label`, no captura toques). */
+  | "distance";
 
 export interface MapMarker {
   id: string;
@@ -118,6 +120,7 @@ export const MARKER_STYLE: Record<MarkerKind, { bg: string; fg: string; text: st
   vertex: { bg: "#ffffff", fg: "#000000", text: "" },
   midpoint: { bg: "rgba(255,255,255,.55)", fg: "#000000", text: "" },
   shot: { bg: "#ffcd00", fg: "#0b2a1e", text: "" },
+  distance: { bg: "rgba(11,42,30,.88)", fg: "#ffffff", text: "" },
 };
 
 /** Colores de polígonos por tipo (compartidos por todas las implementaciones). */

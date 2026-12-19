@@ -59,6 +59,12 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>GolPS usa tu ubicación para mostrarte la distancia al green y marcar tus golpes.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Elegí «Siempre» para que GolPS siga tu ronda con el teléfono bloqueado o en el bolsillo: así te avisa cuando te detenés a pegar y podés registrar el golpe desde la notificación o el Apple Watch. Solo se usa mientras hay una ronda en curso; al terminarla, GolPS deja de usar tu ubicación.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIViewControllerBasedStatusBarAppearance</key>

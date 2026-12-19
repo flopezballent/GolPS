@@ -71,7 +71,8 @@ export function RoundScreen({ roundId }: { roundId: string }) {
   const [overlay, setOverlay] = useState<Overlay>("none");
   const router = useRouter();
   const [unit] = useUnit();
-  const { fix: gpsFix, error: geoError } = useLocation(round?.status === "in_progress");
+  // En la app de iPhone sigue con el teléfono bloqueado; al terminar la ronda se apaga.
+  const { fix: gpsFix, error: geoError } = useLocation(round?.status === "in_progress", { background: true });
   useWakeLock(round?.status === "in_progress");
   // Paneles que flotan sobre el mapa: se miden en vivo para ubicar las distancias y encuadrar el
   // mapa en el espacio libre, sea cual sea el tamaño de la pantalla.

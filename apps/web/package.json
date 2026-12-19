@@ -10,9 +10,11 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor-community/background-geolocation": "2.0.0",
     "@capacitor/app": "9.0.2",
     "@capacitor/browser": "9.0.2",
     "@capacitor/core": "9.2.0",
+    "@capacitor/local-notifications": "9.0.1",
     "@golps/contracts": "workspace:*",
     "@golps/core": "workspace:*",
     "@supabase/ssr": "0.12.7",

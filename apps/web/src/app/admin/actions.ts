@@ -46,6 +46,24 @@ function fail(e: unknown): ActionResult {
   return { ok: false, error: "Ocurrió un error inesperado" };
 }
 
+const clubSchema = z.object({
+  name: z.string().trim().min(2, "El nombre es muy corto").max(120),
+  city: z.string().trim().max(120).optional().transform((v) => v || null),
+});
+
+export async function createClubAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const parsed = clubSchema.safeParse({ name: formData.get("name"), city: formData.get("city") ?? undefined });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
+  let id: string;
+  try {
+    id = await courses.createClub(parsed.data);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/admin");
+  redirect(`/admin/clubs/${id}/courses/new`);
+}
+
 export async function createCourseAction(clubId: string, _prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const parsed = parseCourseForm(formData);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos" };

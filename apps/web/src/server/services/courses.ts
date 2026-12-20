@@ -119,6 +119,14 @@ export async function listAdminClubs(): Promise<ClubWithCourses[]> {
   }));
 }
 
+/** Crea un club y deja al usuario como dueño. Devuelve el id del club. */
+export async function createClub(input: { name: string; city: string | null }): Promise<string> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_club", { p_name: input.name, p_city: input.city });
+  if (error) throw fromPg(error, "No se pudo crear el club");
+  return data as string;
+}
+
 export async function getClubName(clubId: string): Promise<string> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("clubs").select("name").eq("id", clubId).single();

@@ -12,7 +12,7 @@ import type { GeoFix, LatLng } from "../types";
  */
 
 /** Distancia mínima recorrida desde la última parada para volver a avisar. */
-export const STILL_MOVE_M = 20;
+export const STILL_MOVE_M = 5; // PRUEBAS EN CASA: volver a 20 para la cancha
 /** Radio en el que tienen que caer las lecturas para considerarlo quieto (ruido del GPS parado). */
 export const STILL_RADIUS_M = 7;
 /** Tiempo quieto para avisar (preparar un golpe lleva bastante más: 20-40 s). */

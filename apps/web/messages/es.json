@@ -55,7 +55,17 @@
     "title": "Panel del club",
     "superadminBadge": "Superadmin",
     "noClubsTitle": "Tu cuenta todavía no administra ningún club",
-    "noClubsBody": "Pedile al administrador de GolPS que te asigne a tu club. Tu email es {email}.",
+    "noClubsBody": "Creá tu club para cargar la cancha. Si tu club ya está en GolPS, pedile a quien lo administra que te sume (tu email es {email}).",
+    "newClub": "Crear mi club",
+    "newClubSuperadmin": "Crear otro club",
+    "clubForm": {
+      "title": "Crear tu club",
+      "intro": "Después cargás la cancha. Los jugadores la ven cuando la activamos desde GolPS.",
+      "name": "Nombre del club",
+      "city": "Ciudad",
+      "submit": "Crear club",
+      "creating": "Creando…"
+    },
     "courses": "Canchas",
     "newCourse": "Cargar la cancha",
     "noCourses": "Este club todavía no cargó su cancha.",

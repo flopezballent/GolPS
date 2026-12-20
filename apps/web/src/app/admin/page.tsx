@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/Field";
 import { IconChart, IconChevronRight, IconFlag } from "@/components/ui/Icons";
 import { ActiveToggle } from "@/components/admin/ActiveToggle";
+import { ButtonLink } from "@/components/ui/Button";
 import { isSuperadmin, requireUser } from "@/server/auth";
 import { listAdminClubs } from "@/server/services/courses";
 import { getStatsSummary } from "@/server/services/stats";
@@ -31,6 +32,9 @@ export default async function AdminHome() {
             <p className="font-bold">{t("noClubsTitle")}</p>
             <p>{t("noClubsBody", { email: user.email ?? "" })}</p>
           </Alert>
+          <ButtonLink href="/admin/clubs/new" size="xl" className="font-display">
+            + {t("newClub")}
+          </ButtonLink>
         </>
       ) : null}
 
@@ -92,6 +96,12 @@ export default async function AdminHome() {
           </section>
         );
       })}
+
+      {superadmin && clubs.length > 0 ? (
+        <ButtonLink href="/admin/clubs/new" variant="secondary" size="md" className="self-start">
+          + {t("newClubSuperadmin")}
+        </ButtonLink>
+      ) : null}
     </main>
   );
 }
